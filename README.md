@@ -2,7 +2,7 @@
 
 Videojuego multijugador 2D (*top-down*) con arquitectura **Cliente-Servidor en Java**, desarrollado para la unidad curricular **Programación Orientada a Objetos** (UCAB — Prof. Jannelly Bello, 3er Semestre, Período 202715).
 
-- **Equipo:** 2 integrantes
+- **Equipo:** 3 integrantes
 - **Entrega objetivo:** 7 de enero de 2027 (defensa: 8 de enero de 2027)
 - **Tecnologías:** Java puro (Swing / Java2D), Sockets TCP, concurrencia con hilos, sin dependencias externas.
 
