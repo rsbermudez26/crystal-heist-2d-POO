@@ -1,6 +1,6 @@
 # CRYSTAL HEIST 2D
 
-Videojuego multijugador 2D (*top-down*) con arquitectura **Cliente-Servidor en Java**, desarrollado para la unidad curricular **Programación Orientada a Objetos** (UCAB — Prof. Jannelly Bello, Período 202715).
+Videojuego multijugador 2D (*top-down*) con arquitectura **Cliente-Servidor en Java**, desarrollado para la unidad curricular **Programación Orientada a Objetos** (UCAB — Prof. Jannelly Bello, 3er Semestre, Período 202715).
 
 - **Equipo:** 2 integrantes
 - **Entrega objetivo:** 7 de enero de 2027 (defensa: 8 de enero de 2027)
@@ -34,25 +34,26 @@ Tres jugadores independientes se conectan en red a un laberinto dinámico compue
 ```text
 crystal-heist-2d-POO/
 ├── docs/
-│   └── ARCHITECTURE.md          # Diseño POO, SOLID, patrones, protocolo y UML inicial
+│   └── ARQUITECTURA.md          # Diseño POO, SOLID, patrones, protocolo y UML inicial
 ├── src/
 │   └── com/crystalheist/
-│       ├── common/              # Contratos, DTOs, excepciones propias, utilidades, config
-│       │   ├── exceptions/
-│       │   ├── model/
-│       │   └── protocol/
-│       ├── server/              # Servidor TCP, hilos por cliente, game loop, reglas y fábricas
-│       │   ├── core/
-│       │   ├── entities/
-│       │   ├── factory/
-│       │   ├── modes/
-│       │   ├── modifiers/
-│       │   └── net/
-│       ├── ai/                  # Búsqueda de caminos (BFS/A*) y estados de los Guardias IA
-│       └── client/              # Cliente Swing/Java2D, HUD, lobby, niebla de guerra y red
-│           ├── input/
-│           ├── net/
-│           └── ui/
+│       ├── comun/               # Contratos, modelos, excepciones propias, protocolo y config
+│       │   ├── configuracion/
+│       │   ├── excepciones/
+│       │   ├── modelo/
+│       │   └── protocolo/
+│       ├── servidor/            # Servidor TCP, hilos por cliente, bucle, reglas y fábricas
+│       │   ├── entidades/
+│       │   ├── fabricas/
+│       │   ├── modificadores/
+│       │   ├── modos/
+│       │   ├── nucleo/
+│       │   └── red/
+│       ├── ia/                  # Búsqueda de caminos (BFS/A*) y estados de los Guardias IA
+│       └── cliente/             # Cliente Swing/Java2D, HUD, lobby, niebla de guerra y red
+│           ├── entrada/
+│           ├── interfaz/
+│           └── red/
 ├── .gitignore
 ├── CONTRIBUTING.md              # Flujo de ramas GitHub, PRs y plan día por día
 └── README.md
