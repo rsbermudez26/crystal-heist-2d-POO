@@ -34,7 +34,8 @@ Tres jugadores independientes se conectan en red a un laberinto dinámico compue
 ```text
 crystal-heist-2d-POO/
 ├── docs/
-│   └── ARQUITECTURA.md          # Diseño POO, SOLID, patrones, protocolo y UML inicial
+│   ├── ARQUITECTURA.md          # Diseño POO, SOLID, patrones, protocolo y resumen
+│   └── uml/                     # Diagramas UML completos (DCU, DC, DS y Colaboración)
 ├── src/
 │   └── com/crystalheist/
 │       ├── comun/               # Contratos, modelos, excepciones propias, protocolo y config
