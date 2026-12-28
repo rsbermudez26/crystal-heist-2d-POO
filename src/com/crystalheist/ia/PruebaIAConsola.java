@@ -2,19 +2,22 @@ package com.crystalheist.ia;
 
 import com.crystalheist.comun.excepciones.ExcepcionSalaLlena;
 import com.crystalheist.comun.modelo.ClaseHeroe;
+import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.comun.modelo.PosicionGrilla;
+import com.crystalheist.comun.modelo.TipoCelda;
 import com.crystalheist.comun.modelo.TipoConsumible;
 import com.crystalheist.servidor.entidades.Heroe;
 import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
+import com.crystalheist.servidor.nucleo.ComandoHabilidadEspecial;
+import com.crystalheist.servidor.nucleo.InstantaneaMundo;
 import com.crystalheist.servidor.nucleo.MapaLaberinto;
 import com.crystalheist.servidor.nucleo.MotorJuego;
 
 import java.util.List;
 
 /**
- * Prueba por consola para verificar pathfinding BFS dinamico, transicion
- * de estados de los Guardias IA (Patrullaje <-> Persecucion), danio por colision
- * y los 4 consumibles con patron Decorator.
+ * Prueba por consola de los guardias (rutas, persecucion y giro en esquinas)
+ * y de los efectos de los consumibles.
  */
 public final class PruebaIAConsola {
 
@@ -25,7 +28,7 @@ public final class PruebaIAConsola {
         MapaLaberinto mapa = MapaLaberinto.crearMapaPorDefecto();
         BuscadorRutasBFS bfs = new BuscadorRutasBFS();
 
-        // 1. Verificar BFS y desvio ante muro artificial del Saboteador
+        // La ruta debe desviarse cuando aparece un muro en el camino.
         PosicionGrilla origen = new PosicionGrilla(1, 1);
         PosicionGrilla destino = new PosicionGrilla(1, 6);
         List<PosicionGrilla> rutaInicial = bfs.calcularRuta(mapa, origen, destino);
@@ -35,8 +38,7 @@ public final class PruebaIAConsola {
         List<PosicionGrilla> rutaDesviada = bfs.calcularRuta(mapa, origen, destino);
         System.out.println("Ruta BFS tras muro en (1,3): " + rutaDesviada.size() + " -> " + rutaDesviada);
 
-        // 2. Verificar Guardia IA (Patrullaje -> Persecucion -> Camuflaje -> Patrullaje)
-        MotorJuego motor = new MotorJuego(MapaLaberinto.crearMapaPorDefecto(), new com.crystalheist.servidor.modos.ModoExtraccion());
+        MotorJuego motor = new MotorJuego();
         GestorGuardiasIA gestor = new GestorGuardiasIA(motor.getMapa());
         AplicadorConsumiblesDecorador aplicador = new AplicadorConsumiblesDecorador();
         motor.setControladorGuardias(gestor);
@@ -44,7 +46,7 @@ public final class PruebaIAConsola {
 
         Heroe p1 = motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
         p1.setX(4.5);
-        p1.setY(1.5); // En el corredor superior cerca de G1 en (1,1)
+        p1.setY(1.5); // Mismo pasillo donde empieza G1
         motor.iniciarPartida();
 
         Guardia g1 = gestor.getGuardias().get(0);
@@ -53,7 +55,6 @@ public final class PruebaIAConsola {
         motor.avanzarTick(1.0 / 30.0);
         System.out.println("Tras ver a P1 en (1,4): " + g1.getModoActual() + " | objetivo=" + g1.getIdObjetivo());
 
-        // Simular persecucion hasta colisionar
         for (int i = 0; i < 60; i++) {
             motor.avanzarTick(1.0 / 30.0);
         }
@@ -61,7 +62,6 @@ public final class PruebaIAConsola {
                 + String.format("%.2f,%.2f", g1.getX(), g1.getY())
                 + ") | HP P1=" + p1.getHp() + "/" + p1.getHpMaximo());
 
-        // Probar los 4 consumibles (Decorator + Pocion)
         aplicador.aplicar(p1, TipoConsumible.POCION_SALUD);
         double velAntes = p1.getVelocidadEfectiva();
         aplicador.aplicar(p1, TipoConsumible.PROPULSOR_VELOCIDAD);
@@ -79,6 +79,7 @@ public final class PruebaIAConsola {
         System.out.println("Tras activar Camuflaje -> modo G1: " + g1.getModoActual());
 
         probarGiroEnEsquina(bfs);
+        probarMuroSobreGuardia();
     }
 
     /**
@@ -100,5 +101,30 @@ public final class PruebaIAConsola {
             throw new AssertionError("El guardia se atasco en la esquina, celda " + guardia.getCeldaActual());
         }
         System.out.println("Giro en esquina: G llego a " + destino + " en " + ticks + " ticks");
+    }
+
+    private static void probarMuroSobreGuardia() throws ExcepcionSalaLlena {
+        MotorJuego motor = new MotorJuego();
+        GestorGuardiasIA gestor = new GestorGuardiasIA(motor.getMapa());
+        motor.setControladorGuardias(gestor);
+        motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
+        motor.registrarJugador("P2", "Luis", ClaseHeroe.TANQUE);
+        Heroe saboteador = motor.registrarJugador("P3", "Sofi", ClaseHeroe.SABOTEADOR);
+
+        // Se espera a que G1 patrulle hasta la celda (1,3) y se pone al Saboteador al lado.
+        PosicionGrilla celdaGuardia = new PosicionGrilla(1, 3);
+        Guardia g1 = gestor.getGuardias().get(0);
+        for (int i = 0; i < 90 && !g1.getCeldaActual().equals(celdaGuardia); i++) {
+            motor.avanzarTick(1.0 / 30.0);
+        }
+        saboteador.setX(4.5);
+        saboteador.setY(1.5);
+        motor.encolarComando(new ComandoHabilidadEspecial("P3", Direccion.IZQUIERDA));
+        InstantaneaMundo estado = motor.avanzarTick(1.0 / 30.0);
+
+        if (motor.getMapa().getCelda(1, 3) != TipoCelda.PASILLO || estado.getTrampas().size() != 1) {
+            throw new AssertionError("El Saboteador pudo encerrar a un guardia.");
+        }
+        System.out.println("Saboteador sobre un guardia: deja una trampa en vez del muro");
     }
 }

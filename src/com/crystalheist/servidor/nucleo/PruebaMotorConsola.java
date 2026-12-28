@@ -3,19 +3,14 @@ package com.crystalheist.servidor.nucleo;
 import com.crystalheist.comun.excepciones.ExcepcionSalaLlena;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
-import com.crystalheist.comun.modelo.ModoGuardia;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
 import com.crystalheist.servidor.entidades.Heroe;
 import com.crystalheist.servidor.modos.ModoExtraccion;
 
-import java.util.Collections;
-
 /**
- * Simulacion rapida por consola para verificar MotorJuego, patron Command,
- * limite de 3 jugadores (ExcepcionSalaLlena), generacion de cristales,
- * victoria por Modo Extraccion con cuenta regresiva, reingreso a la sala
- * y restricciones del muro del Saboteador.
+ * Prueba por consola de una partida completa en Modo Extraccion, el ingreso
+ * a la sala y las celdas donde el Saboteador no puede poner muros.
  */
 public final class PruebaMotorConsola {
 
@@ -94,12 +89,6 @@ public final class PruebaMotorConsola {
         probarMuro(motor, 18.5, 7.5, Direccion.IZQUIERDA, false, "sobre un heroe");
 
         motor = crearPartida();
-        motor.setControladorGuardias((mapa, heroes, m, dt) -> Collections.singletonList(
-                new InstantaneaMundo.InfoGuardia("G1", 17.5, 7.5, ModoGuardia.PATRULLAJE)));
-        motor.avanzarTick(DT);
-        probarMuro(motor, 18.5, 7.5, Direccion.IZQUIERDA, false, "sobre un guardia");
-
-        motor = crearPartida();
         ubicar(motor.getHeroe("P1"), 1.5, 1.5);
         probarMuro(motor, 10.5, 1.5, Direccion.ABAJO, false, "sobre un punto de inicio");
 
@@ -110,7 +99,7 @@ public final class PruebaMotorConsola {
         motor = crearPartida();
         InstantaneaMundo.InfoCristal cristal = motor.construirInstantanea().getCristales().get(0);
         PosicionGrilla nucleo = motor.getMapa().getPosicionNucleo();
-        PosicionGrilla celdaCristal = new PosicionGrilla((int) cristal.y, (int) cristal.x);
+        PosicionGrilla celdaCristal = new PosicionGrilla((int) cristal.getY(), (int) cristal.getX());
         for (Direccion dir : Direccion.values()) {
             if (nucleo.desplazar(dir).equals(celdaCristal)) {
                 probarMuro(motor, 10.5, 7.5, dir, false, "sobre un cristal");

@@ -1,7 +1,7 @@
 package com.crystalheist.comun.modelo;
 
 /**
- * Direcciones de movimiento y disparo en la vista superior (top-down).
+ * Direcciones en las que se puede mover o disparar un personaje.
  */
 public enum Direccion {
     ARRIBA(0, -1),

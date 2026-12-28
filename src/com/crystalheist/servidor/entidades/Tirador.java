@@ -7,8 +7,7 @@ import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.nucleo.AccionesEntorno;
 
 /**
- * Heroe Tirador: dispara un proyectil de alta velocidad y alcance perforante
- * capaz de atravesar multiples bloques destructibles.
+ * Su habilidad es un disparo rapido que atraviesa varios bloques destructibles.
  */
 public class Tirador extends Heroe {
 

@@ -1,7 +1,7 @@
 package com.crystalheist.comun.modelo;
 
 /**
- * Fases del ciclo de vida de una partida.
+ * Etapas por las que pasa una partida.
  */
 public enum FaseJuego {
     SALA_ESPERA,

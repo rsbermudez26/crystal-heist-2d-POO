@@ -7,8 +7,7 @@ import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.nucleo.AccionesEntorno;
 
 /**
- * Heroe Saboteador: coloca una trampa explosiva y/o muro artificial en la grilla
- * para bloquear el paso de rivales o alterar la ruta de los guardias IA.
+ * Su habilidad es levantar un muro en la celda de enfrente.
  */
 public class Saboteador extends Heroe {
 
@@ -16,6 +15,9 @@ public class Saboteador extends Heroe {
         super(id, nombreJugador, indiceJugador, ClaseHeroe.SABOTEADOR, puntoInicio);
     }
 
+    /**
+     * Si la celda de enfrente no admite un muro, deja una trampa en el lugar donde esta parado.
+     */
     @Override
     protected void ejecutarHabilidadEspecial(AccionesEntorno entorno, Direccion direccion) {
         PosicionGrilla destino = getCeldaActual().desplazar(direccion);

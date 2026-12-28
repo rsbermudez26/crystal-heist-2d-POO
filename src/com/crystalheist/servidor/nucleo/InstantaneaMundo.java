@@ -13,9 +13,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Snapshot inmutable del estado global del mundo (Ley de Demeter).
- * Se usa para serializar mensajes de red y renderizar el cliente sin exponer
- * las entidades mutables internas del servidor.
+ * Estado de la partida en un tick. Es lo que se envia a los clientes,
+ * sin darles acceso a las entidades del servidor.
  */
 public final class InstantaneaMundo {
 
@@ -128,23 +127,26 @@ public final class InstantaneaMundo {
         return consumibles;
     }
 
+    /**
+     * Datos visibles de un heroe.
+     */
     public static final class InfoHeroe {
-        public final String id;
-        public final String nombre;
-        public final int indiceJugador;
-        public final ClaseHeroe clase;
-        public final double x;
-        public final double y;
-        public final Direccion orientacion;
-        public final int hp;
-        public final int hpMaximo;
-        public final int cristalesLlevados;
-        public final int cristalesDepositados;
-        public final double radioBrillo;
-        public final double enfriamientoEspecial;
-        public final double tiempoReaparicion;
-        public final boolean vivo;
-        public final boolean escudoActivo;
+        private final String id;
+        private final String nombre;
+        private final int indiceJugador;
+        private final ClaseHeroe clase;
+        private final double x;
+        private final double y;
+        private final Direccion orientacion;
+        private final int hp;
+        private final int hpMaximo;
+        private final int cristalesLlevados;
+        private final int cristalesDepositados;
+        private final double radioBrillo;
+        private final double enfriamientoEspecial;
+        private final double tiempoReaparicion;
+        private final boolean vivo;
+        private final boolean escudoActivo;
 
         public InfoHeroe(
                 String id,
@@ -180,13 +182,80 @@ public final class InstantaneaMundo {
             this.vivo = vivo;
             this.escudoActivo = escudoActivo;
         }
+
+        public String getId() {
+            return id;
+        }
+
+        public String getNombre() {
+            return nombre;
+        }
+
+        public int getIndiceJugador() {
+            return indiceJugador;
+        }
+
+        public ClaseHeroe getClase() {
+            return clase;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
+        }
+
+        public Direccion getOrientacion() {
+            return orientacion;
+        }
+
+        public int getHp() {
+            return hp;
+        }
+
+        public int getHpMaximo() {
+            return hpMaximo;
+        }
+
+        public int getCristalesLlevados() {
+            return cristalesLlevados;
+        }
+
+        public int getCristalesDepositados() {
+            return cristalesDepositados;
+        }
+
+        public double getRadioBrillo() {
+            return radioBrillo;
+        }
+
+        public double getEnfriamientoEspecial() {
+            return enfriamientoEspecial;
+        }
+
+        public double getTiempoReaparicion() {
+            return tiempoReaparicion;
+        }
+
+        public boolean estaVivo() {
+            return vivo;
+        }
+
+        public boolean tieneEscudoActivo() {
+            return escudoActivo;
+        }
     }
 
+    /**
+     * Posicion y estado de un guardia.
+     */
     public static final class InfoGuardia {
-        public final String id;
-        public final double x;
-        public final double y;
-        public final ModoGuardia modo;
+        private final String id;
+        private final double x;
+        private final double y;
+        private final ModoGuardia modo;
 
         public InfoGuardia(String id, double x, double y, ModoGuardia modo) {
             this.id = id;
@@ -194,26 +263,60 @@ public final class InstantaneaMundo {
             this.y = y;
             this.modo = modo;
         }
+
+        public String getId() {
+            return id;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
+        }
+
+        public ModoGuardia getModo() {
+            return modo;
+        }
     }
 
+    /**
+     * Cristal que esta en el suelo.
+     */
     public static final class InfoCristal {
-        public final String id;
-        public final double x;
-        public final double y;
+        private final String id;
+        private final double x;
+        private final double y;
 
         public InfoCristal(String id, double x, double y) {
             this.id = id;
             this.x = x;
             this.y = y;
         }
+
+        public String getId() {
+            return id;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
+        }
     }
 
+    /**
+     * Proyectil en vuelo.
+     */
     public static final class InfoProyectil {
-        public final String id;
-        public final String idPropietario;
-        public final double x;
-        public final double y;
-        public final boolean perforante;
+        private final String id;
+        private final String idPropietario;
+        private final double x;
+        private final double y;
+        private final boolean perforante;
 
         public InfoProyectil(String id, String idPropietario, double x, double y, boolean perforante) {
             this.id = id;
@@ -222,13 +325,36 @@ public final class InstantaneaMundo {
             this.y = y;
             this.perforante = perforante;
         }
+
+        public String getId() {
+            return id;
+        }
+
+        public String getIdPropietario() {
+            return idPropietario;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
+        }
+
+        public boolean esPerforante() {
+            return perforante;
+        }
     }
 
+    /**
+     * Trampa colocada por un Saboteador.
+     */
     public static final class InfoTrampa {
-        public final String id;
-        public final String idPropietario;
-        public final double x;
-        public final double y;
+        private final String id;
+        private final String idPropietario;
+        private final double x;
+        private final double y;
 
         public InfoTrampa(String id, String idPropietario, double x, double y) {
             this.id = id;
@@ -236,19 +362,54 @@ public final class InstantaneaMundo {
             this.x = x;
             this.y = y;
         }
+
+        public String getId() {
+            return id;
+        }
+
+        public String getIdPropietario() {
+            return idPropietario;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
+        }
     }
 
+    /**
+     * Consumible que esta en el suelo.
+     */
     public static final class InfoConsumible {
-        public final String id;
-        public final TipoConsumible tipo;
-        public final double x;
-        public final double y;
+        private final String id;
+        private final TipoConsumible tipo;
+        private final double x;
+        private final double y;
 
         public InfoConsumible(String id, TipoConsumible tipo, double x, double y) {
             this.id = id;
             this.tipo = tipo;
             this.x = x;
             this.y = y;
+        }
+
+        public String getId() {
+            return id;
+        }
+
+        public TipoConsumible getTipo() {
+            return tipo;
+        }
+
+        public double getX() {
+            return x;
+        }
+
+        public double getY() {
+            return y;
         }
     }
 }

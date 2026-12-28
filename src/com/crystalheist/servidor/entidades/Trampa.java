@@ -1,7 +1,7 @@
 package com.crystalheist.servidor.entidades;
 
 /**
- * Trampa colocada por el Saboteador que explota y causa danio al contacto.
+ * Trampa del Saboteador. Explota cuando la pisa un rival o desaparece al vencer su tiempo.
  */
 public class Trampa extends Entidad {
 
@@ -10,6 +10,10 @@ public class Trampa extends Entidad {
     private final String idPropietario;
     private final int danio;
     private double tiempoVidaRestante;
+
+    public Trampa() {
+        this("", "", 0.0, 0.0, 0, 0.0);
+    }
 
     public Trampa(String id, String idPropietario, double x, double y, int danio, double duracionSeg) {
         super(id, x, y, RADIO_TRAMPA);
@@ -30,6 +34,11 @@ public class Trampa extends Entidad {
         return tiempoVidaRestante;
     }
 
+    /**
+     * Descuenta el tiempo de vida y la desactiva cuando se agota.
+     *
+     * @param dt segundos transcurridos.
+     */
     public void actualizar(double dt) {
         if (!estaActiva() || dt <= 0.0) {
             return;

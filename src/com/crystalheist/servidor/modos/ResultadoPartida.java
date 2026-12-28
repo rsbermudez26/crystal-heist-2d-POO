@@ -1,7 +1,7 @@
 package com.crystalheist.servidor.modos;
 
 /**
- * Resultado inmutable al evaluar la condicion de victoria de una partida.
+ * Indica si la partida sigue o termino y, en ese caso, quien gano y por que.
  */
 public final class ResultadoPartida {
 

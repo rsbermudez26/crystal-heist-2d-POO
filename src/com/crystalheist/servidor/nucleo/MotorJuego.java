@@ -9,7 +9,6 @@ import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.comun.modelo.FaseJuego;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
-import com.crystalheist.comun.modelo.TipoConsumible;
 import com.crystalheist.servidor.entidades.Consumible;
 import com.crystalheist.servidor.entidades.Cristal;
 import com.crystalheist.servidor.entidades.Heroe;
@@ -17,6 +16,7 @@ import com.crystalheist.servidor.entidades.Proyectil;
 import com.crystalheist.servidor.entidades.Trampa;
 import com.crystalheist.servidor.fabricas.FabricaConsumibles;
 import com.crystalheist.servidor.fabricas.FabricaHeroes;
+import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
 import com.crystalheist.servidor.modos.ModoExtraccion;
 import com.crystalheist.servidor.modos.ModoJuego;
 import com.crystalheist.servidor.modos.ResultadoPartida;
@@ -36,12 +36,10 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Nucleo central de simulacion del servidor.
- * Procesa comandos thread-safe, fisica de cristales, proyectiles, trampas,
- * consumibles, reapariciones, IA externa (DIP) y condicion de victoria.
+ * Simula la partida en el servidor. En cada tick ejecuta los comandos recibidos,
+ * mueve las entidades, resuelve los choques y revisa si alguien gano.
  */
 public class MotorJuego implements AccionesEntorno {
 
@@ -60,23 +58,15 @@ public class MotorJuego implements AccionesEntorno {
     private final List<Cristal> cristales;
     private final List<Consumible> consumibles;
     private final BlockingQueue<ComandoJugador> colaComandos;
-    private final AtomicLong generadorIds;
 
     private ControladorGuardias controladorGuardias;
     private AplicadorConsumibles aplicadorConsumibles;
     private FaseJuego fase;
     private ResultadoPartida resultado;
     private long tickActual;
+    private long contadorIds;
     private double temporizadorCristal;
     private List<InstantaneaMundo.InfoGuardia> ultimosGuardias;
-
-    /**
-     * Puerto opcional para aplicar decoradores de consumibles (Integrante B).
-     */
-    @FunctionalInterface
-    public interface AplicadorConsumibles {
-        void aplicar(Heroe heroe, TipoConsumible tipo);
-    }
 
     public MotorJuego() {
         this(MapaLaberinto.crearMapaPorDefecto(), new ModoExtraccion());
@@ -96,21 +86,21 @@ public class MotorJuego implements AccionesEntorno {
         this.cristales = new ArrayList<>();
         this.consumibles = new ArrayList<>();
         this.colaComandos = new LinkedBlockingQueue<>();
-        this.generadorIds = new AtomicLong(1);
 
-        this.controladorGuardias = ControladorGuardias.NINGUNO;
-        this.aplicadorConsumibles = this::aplicarConsumibleBase;
+        this.controladorGuardias = new ControladorSinGuardias();
+        this.aplicadorConsumibles = new AplicadorConsumiblesDecorador();
         this.fase = FaseJuego.SALA_ESPERA;
         this.resultado = ResultadoPartida.enProgreso();
         this.tickActual = 0L;
+        this.contadorIds = 0L;
         this.temporizadorCristal = 0.0;
-        this.ultimosGuardias = Collections.emptyList();
+        this.ultimosGuardias = new ArrayList<>();
     }
 
     public void setControladorGuardias(ControladorGuardias controladorGuardias) {
-        this.controladorGuardias = (controladorGuardias != null)
-                ? controladorGuardias
-                : ControladorGuardias.NINGUNO;
+        if (controladorGuardias != null) {
+            this.controladorGuardias = controladorGuardias;
+        }
     }
 
     public void setAplicadorConsumibles(AplicadorConsumibles aplicadorConsumibles) {
@@ -159,7 +149,8 @@ public class MotorJuego implements AccionesEntorno {
         }
         int indice = buscarPrimerIndiceLibre();
         PosicionGrilla puntoInicio = mapa.getPuntoInicio(indice);
-        Heroe heroe = FabricaHeroes.crearHeroe(idJugador, nombreJugador, indice, claseHeroe, puntoInicio);
+        FabricaHeroes fabrica = FabricaHeroes.obtenerFabrica(claseHeroe);
+        Heroe heroe = fabrica.crearHeroe(idJugador, nombreJugador, indice, puntoInicio);
         heroes.put(idJugador, heroe);
         direccionesMovimiento.put(idJugador, Direccion.NINGUNA);
 
@@ -172,6 +163,9 @@ public class MotorJuego implements AccionesEntorno {
         return heroe;
     }
 
+    /**
+     * Saca a un jugador de la partida y deja en el suelo los cristales que llevaba.
+     */
     public synchronized void removerJugador(String idJugador) {
         Heroe eliminado = heroes.remove(idJugador);
         direccionesMovimiento.remove(idJugador);
@@ -190,6 +184,9 @@ public class MotorJuego implements AccionesEntorno {
         log.info(ORIGEN_LOG, "Partida iniciada en modo " + modoJuego.getTipo());
     }
 
+    /**
+     * Guarda el comando para el proximo tick. Lo pueden llamar varios hilos a la vez.
+     */
     public void encolarComando(ComandoJugador comando) {
         if (comando != null) {
             colaComandos.offer(comando);
@@ -273,7 +270,7 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     /**
-     * Aplica danio desde una fuente externa (por ejemplo, colision con Guardia IA).
+     * Aplica danio que no viene de proyectiles ni trampas, como el golpe de un guardia.
      */
     public synchronized void aplicarDanioExterno(String idJugador, int cantidad) {
         Heroe heroe = heroes.get(idJugador);
@@ -283,7 +280,10 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     /**
-     * Avanza la simulacion un paso discreto dt (en segundos) y genera una instantanea inmutable.
+     * Avanza la partida un paso.
+     *
+     * @param dt segundos transcurridos desde el tick anterior.
+     * @return el estado resultante, listo para enviarse a los clientes.
      */
     public synchronized InstantaneaMundo avanzarTick(double dt) {
         tickActual++;
@@ -375,13 +375,6 @@ public class MotorJuego implements AccionesEntorno {
         }
     }
 
-    private void aplicarConsumibleBase(Heroe heroe, TipoConsumible tipo) {
-        if (tipo == TipoConsumible.POCION_SALUD) {
-            int curacion = (int) Math.round(heroe.getHpMaximo() * cfg.getFraccionCuracionPocion());
-            heroe.curar(curacion);
-        }
-    }
-
     private void verificarDepositoEnZonaEscape(Heroe heroe) {
         if (heroe.getCristalesLlevados() <= 0) {
             return;
@@ -397,6 +390,10 @@ public class MotorJuego implements AccionesEntorno {
         }
     }
 
+    /**
+     * Mueve los proyectiles en tramos cortos para que los rapidos no atraviesen
+     * una pared entre un tick y otro.
+     */
     private void actualizarProyectiles(double dt) {
         Iterator<Proyectil> it = proyectiles.iterator();
         while (it.hasNext()) {
@@ -484,7 +481,12 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     private void actualizarNucleoEnergia(double dt) {
-        long cristalesNucleo = cristales.stream().filter(Cristal::esDesdeNucleo).count();
+        int cristalesNucleo = 0;
+        for (Cristal cristal : cristales) {
+            if (cristal.esDesdeNucleo()) {
+                cristalesNucleo++;
+            }
+        }
         if (cristalesNucleo >= cfg.getMaximoCristalesActivosNucleo()) {
             return;
         }
@@ -496,17 +498,25 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     private void generarCristalCercaDelNucleo() {
-        List<PosicionGrilla> candidatas = mapa.obtenerCeldasAdyacentesLibres(mapa.getPosicionNucleo());
-        candidatas.removeIf(this::hayCristalEnCelda);
-        PosicionGrilla elegida;
+        List<PosicionGrilla> candidatas = new ArrayList<>();
+        for (PosicionGrilla vecina : mapa.obtenerCeldasAdyacentesLibres(mapa.getPosicionNucleo())) {
+            if (!hayCristalEnCelda(vecina)) {
+                candidatas.add(vecina);
+            }
+        }
+        // Si no queda sitio junto al Nucleo se usa la celda libre mas cercana.
+        if (candidatas.isEmpty()) {
+            candidatas = buscarCeldasLibresCercanas(mapa.getPosicionNucleo(), 1);
+        }
         if (!candidatas.isEmpty()) {
-            elegida = candidatas.get(aleatorio.nextInt(candidatas.size()));
-        } else {
-            elegida = buscarCeldasLibresCercanas(mapa.getPosicionNucleo(), 1).stream().findFirst().orElse(null);
+            PosicionGrilla elegida = candidatas.get(aleatorio.nextInt(candidatas.size()));
+            cristales.add(new Cristal(generarId("C_"), elegida, true));
         }
-        if (elegida != null) {
-            cristales.add(new Cristal("C_" + generadorIds.getAndIncrement(), elegida, true));
-        }
+    }
+
+    private String generarId(String prefijo) {
+        contadorIds++;
+        return prefijo + contadorIds;
     }
 
     private void derramarCristalesEnMapa(PosicionGrilla origen, int cantidad) {
@@ -516,10 +526,13 @@ public class MotorJuego implements AccionesEntorno {
         List<PosicionGrilla> celdas = buscarCeldasLibresCercanas(origen, cantidad);
         for (int i = 0; i < cantidad; i++) {
             PosicionGrilla celda = celdas.isEmpty() ? origen : celdas.get(i % celdas.size());
-            cristales.add(new Cristal("C_" + generadorIds.getAndIncrement(), celda, false));
+            cristales.add(new Cristal(generarId("C_"), celda, false));
         }
     }
 
+    /**
+     * Recorre el mapa en anchura desde el origen y junta las primeras celdas sin cristales.
+     */
     private List<PosicionGrilla> buscarCeldasLibresCercanas(PosicionGrilla origen, int limite) {
         List<PosicionGrilla> resultadoCeldas = new ArrayList<>();
         Queue<PosicionGrilla> cola = new ArrayDeque<>();
@@ -575,7 +588,7 @@ public class MotorJuego implements AccionesEntorno {
             }
         }
         for (InstantaneaMundo.InfoGuardia guardia : ultimosGuardias) {
-            if (ocupaCelda(guardia.x, guardia.y, cfg.getRadioGuardiaCeldas(), celda)) {
+            if (ocupaCelda(guardia.getX(), guardia.getY(), cfg.getRadioGuardiaCeldas(), celda)) {
                 return true;
             }
         }
@@ -592,7 +605,7 @@ public class MotorJuego implements AccionesEntorno {
 
     private void intentarGenerarConsumible(PosicionGrilla celda) {
         if (aleatorio.nextDouble() <= cfg.getProbabilidadConsumible()) {
-            consumibles.add(FabricaConsumibles.crearAleatorio("B_" + generadorIds.getAndIncrement(), celda));
+            consumibles.add(FabricaConsumibles.crearAleatorio(generarId("B_"), celda));
         }
     }
 

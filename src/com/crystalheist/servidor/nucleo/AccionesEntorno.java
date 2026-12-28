@@ -5,8 +5,8 @@ import com.crystalheist.servidor.entidades.Proyectil;
 import com.crystalheist.servidor.entidades.Trampa;
 
 /**
- * Puerto de acciones sobre el entorno del juego usado por los heroes.
- * Aplica Inversion de Dependencias (DIP): Heroe no depende directamente de MotorJuego.
+ * Lo que un heroe puede hacer sobre el mapa al disparar o usar su habilidad.
+ * Asi los heroes no dependen del motor completo.
  */
 public interface AccionesEntorno {
 

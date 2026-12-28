@@ -11,12 +11,11 @@ import com.crystalheist.servidor.nucleo.MotorJuego;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Guardia de Seguridad autonomo controlado por IA en el servidor.
- * Delega su comportamiento al estado activo mediante el patron State.
+ * Guardia de seguridad controlado por el servidor.
+ * Lo que hace en cada momento depende de su estado actual (patron State).
  */
 public class Guardia extends EntidadMovil {
 
@@ -47,7 +46,7 @@ public class Guardia extends EntidadMovil {
         this.buscadorRutas = (buscadorRutas != null) ? buscadorRutas : new BuscadorRutasBFS();
         this.puntosPatrulla = (puntosPatrulla != null)
                 ? new ArrayList<>(puntosPatrulla)
-                : Collections.emptyList();
+                : new ArrayList<>();
         this.indicePatrulla = this.puntosPatrulla.isEmpty() ? 0 : (indicePatrullaInicial % this.puntosPatrulla.size());
         this.estadoActual = new EstadoPatrullaje();
         this.rutaActual = new ArrayList<>();
@@ -98,6 +97,9 @@ public class Guardia extends EntidadMovil {
         enfriamientoAtaque = ConfiguracionJuego.obtenerInstancia().getEnfriamientoAtaqueGuardiaSeg();
     }
 
+    /**
+     * Entrega los puntos de patrulla en orden y vuelve a empezar al terminar.
+     */
     public PosicionGrilla obtenerSiguientePuntoPatrulla() {
         if (puntosPatrulla.isEmpty()) {
             return null;
@@ -146,9 +148,10 @@ public class Guardia extends EntidadMovil {
     }
 
     /**
-     * Busca el heroe vivo mas cercano que entre en el rango de vision del guardia
-     * o cuyo resplandor por cristales delate su posicion.
-     * Los heroes con Camuflaje (radioBrillo == 0) son completamente invisibles.
+     * Busca al heroe mas cercano que pueda detectar. Mientras mas brilla, desde mas lejos lo nota.
+     *
+     * @param margenExtra celdas que se suman al rango de vision.
+     * @return el heroe detectado, o null si no hay ninguno.
      */
     public Heroe buscarObjetivoVisible(Collection<Heroe> heroes, double margenExtra) {
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
@@ -164,7 +167,7 @@ public class Guardia extends EntidadMovil {
             }
             double brillo = heroe.getRadioBrillo();
             if (brillo <= UMBRAL_CAMUFLAJE) {
-                continue; // Invisible por Camuflaje.
+                continue; // Tiene Camuflaje.
             }
 
             double bonusBrillo = Math.max(0.0, brillo - brilloBase);
@@ -191,6 +194,9 @@ public class Guardia extends EntidadMovil {
         return null;
     }
 
+    /**
+     * Acerca al guardia al centro de su celda en el eje contrario al que esta bloqueado.
+     */
     private void centrarEnCelda(Direccion bloqueada, double velocidad, double dt, MapaLaberinto mapa) {
         PosicionGrilla celda = getCeldaActual();
         Direccion ajuste;

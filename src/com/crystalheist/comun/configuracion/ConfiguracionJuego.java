@@ -1,24 +1,25 @@
 package com.crystalheist.comun.configuracion;
 
 /**
- * Configuracion global del juego y la red.
- * Implementa el patron Singleton (thread-safe mediante holder estatico)
- * para centralizar constantes de balance y evitar numeros magicos.
+ * Valores de balance y de red del juego reunidos en un solo lugar.
+ * Es un Singleton: todas las clases consultan la misma instancia.
  */
 public final class ConfiguracionJuego {
 
-    // --- Red y bucle principal ---
+    private static ConfiguracionJuego instancia;
+
+    // Red y bucle principal
     private final int puertoServidor = 5050;
     private final int jugadoresRequeridos = 3;
     private final int frecuenciaTicksHz = 30;
     private final long duracionTickMs = 1000L / frecuenciaTicksHz;
 
-    // --- Dimensiones del mapa (en celdas) ---
+    // Dimensiones del mapa (en celdas)
     private final int columnasMapa = 21;
     private final int filasMapa = 15;
     private final int tamanoCeldaPx = 48;
 
-    // --- Parametros de heroes ---
+    // Parametros de heroes
     private final int hpMaximoTirador = 90;
     private final int hpMaximoTanque = 150;
     private final int hpMaximoSaboteador = 105;
@@ -42,7 +43,7 @@ public final class ConfiguracionJuego {
     private final double duracionTrampaSeg = 10.0;
     private final int danioTrampa = 30;
 
-    // --- Fisica y visibilidad de cristales ---
+    // Fisica y visibilidad de cristales
     private final double penalizacionVelocidadPorCristal = 0.06;
     private final double factorVelocidadMinimo = 0.45;
     private final double radioBrilloBaseCeldas = 1.1;
@@ -50,11 +51,11 @@ public final class ConfiguracionJuego {
     private final double intervaloGeneracionCristalSeg = 6.0;
     private final int maximoCristalesActivosNucleo = 14;
 
-    // --- Condiciones de victoria (Modo Extraccion obligatorio) ---
+    // Condiciones de victoria (Modo Extraccion obligatorio)
     private final int metaCristalesExtraccion = 10;
     private final double cuentaRegresivaFinalSeg = 8.0;
 
-    // --- Consumibles y modificadores ---
+    // Consumibles y modificadores
     private final double probabilidadConsumible = 0.40;
     private final double fraccionCuracionPocion = 0.40;
     private final double multiplicadorVelocidadPropulsor = 1.45;
@@ -62,7 +63,7 @@ public final class ConfiguracionJuego {
     private final double duracionSupercargadorSeg = 5.0;
     private final double duracionCamuflajeSeg = 5.0;
 
-    // --- Guardias de Seguridad (IA) ---
+    // Guardias de Seguridad (IA)
     private final double radioGuardiaCeldas = 0.34;
     private final double velocidadPatrullajeGuardia = 2.1;
     private final double velocidadPersecucionGuardia = 3.2;
@@ -71,15 +72,17 @@ public final class ConfiguracionJuego {
     private final double enfriamientoAtaqueGuardiaSeg = 1.1;
 
     private ConfiguracionJuego() {
-        // Constructor privado para garantizar una unica instancia.
     }
 
-    private static final class Contenedor {
-        private static final ConfiguracionJuego INSTANCIA = new ConfiguracionJuego();
-    }
-
-    public static ConfiguracionJuego obtenerInstancia() {
-        return Contenedor.INSTANCIA;
+    /**
+     * Devuelve la unica configuracion del juego y la crea la primera vez que se pide.
+     * Es synchronized porque el servidor la consulta desde varios hilos.
+     */
+    public static synchronized ConfiguracionJuego obtenerInstancia() {
+        if (instancia == null) {
+            instancia = new ConfiguracionJuego();
+        }
+        return instancia;
     }
 
     public int getPuertoServidor() {

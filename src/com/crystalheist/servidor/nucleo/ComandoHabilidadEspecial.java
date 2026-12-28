@@ -4,7 +4,7 @@ import com.crystalheist.comun.excepciones.ExcepcionAccionInvalida;
 import com.crystalheist.comun.modelo.Direccion;
 
 /**
- * Comando que activa la Habilidad Especial Polimorfica de un heroe.
+ * Pide la habilidad especial del heroe.
  */
 public class ComandoHabilidadEspecial implements ComandoJugador {
 

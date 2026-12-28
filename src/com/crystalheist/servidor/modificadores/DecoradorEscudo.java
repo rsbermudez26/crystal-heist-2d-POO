@@ -1,8 +1,7 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Decorador concreto que otorga un escudo temporal capaz de absorber danio
- * y permitir al Tanque romper bloques destructibles al contacto.
+ * Escudo del Tanque: evita el danio mientras dura.
  */
 public class DecoradorEscudo extends DecoradorEstadisticasHeroe {
 

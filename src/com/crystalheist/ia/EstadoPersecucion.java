@@ -11,8 +11,8 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Estado de Persecucion: incrementa la velocidad, recalcula ruta minima hacia
- * el jugador objetivo y causa danio al colisionar con el.
+ * El guardia corre hacia su objetivo y lo golpea al alcanzarlo.
+ * Vuelve a patrullar si lo pierde, si muere o si usa Camuflaje.
  */
 public class EstadoPersecucion implements EstadoGuardia {
 

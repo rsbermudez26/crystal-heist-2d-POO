@@ -11,8 +11,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Estado de Patrullaje: recorre los puntos del laberinto usando BFS.
- * Si detecta un jugador visible o emitiendo brillo, cambia a EstadoPersecucion.
+ * El guardia recorre sus puntos de patrulla hasta que detecta a un jugador.
  */
 public class EstadoPatrullaje implements EstadoGuardia {
 

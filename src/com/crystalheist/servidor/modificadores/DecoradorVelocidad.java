@@ -1,8 +1,7 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Decorador concreto para el Propulsor de Velocidad.
- * Incrementa temporalmente la agilidad para mitigar el peso de los cristales.
+ * Efecto del Propulsor: aumenta la velocidad para compensar el peso de los cristales.
  */
 public class DecoradorVelocidad extends DecoradorEstadisticasHeroe {
 
@@ -15,6 +14,6 @@ public class DecoradorVelocidad extends DecoradorEstadisticasHeroe {
 
     @Override
     public double getMultiplicadorVelocidad() {
-        return envuelto.getMultiplicadorVelocidad() * multiplicador;
+        return super.getMultiplicadorVelocidad() * multiplicador;
     }
 }

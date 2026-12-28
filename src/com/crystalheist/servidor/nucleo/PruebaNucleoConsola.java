@@ -5,16 +5,13 @@ import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.entidades.Heroe;
-import com.crystalheist.servidor.entidades.Proyectil;
-import com.crystalheist.servidor.entidades.Trampa;
 import com.crystalheist.servidor.fabricas.FabricaHeroes;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Prueba rapida por consola para verificar mapa, Factory, polimorfismo de heroes,
- * peso/brillo por cristales, excepciones propias y reaparicion en 5 segundos.
+ * Prueba por consola del mapa, las habilidades de los heroes, el peso y brillo
+ * de los cristales y la reaparicion.
  */
 public final class PruebaNucleoConsola {
 
@@ -22,7 +19,8 @@ public final class PruebaNucleoConsola {
     }
 
     public static void main(String[] args) throws ExcepcionAccionInvalida {
-        MapaLaberinto mapa = MapaLaberinto.crearMapaPorDefecto();
+        MotorJuego motor = new MotorJuego();
+        MapaLaberinto mapa = motor.getMapa();
         System.out.println("=== MAPA " + mapa.getColumnas() + "x" + mapa.getFilas() + " ===");
         System.out.println(mapa);
         System.out.println("Nucleo: " + mapa.getPosicionNucleo());
@@ -30,49 +28,24 @@ public final class PruebaNucleoConsola {
                 + " Z2=" + mapa.getZonaEscape(1)
                 + " Z3=" + mapa.getZonaEscape(2));
 
-        List<Proyectil> proyectiles = new ArrayList<>();
-        List<Trampa> trampas = new ArrayList<>();
+        Heroe p1 = crearHeroe(ClaseHeroe.TIRADOR, "P1", "Ana", 0, mapa.getPuntoInicio(0));
+        Heroe p2 = crearHeroe(ClaseHeroe.TANQUE, "P2", "Luis", 1, mapa.getPuntoInicio(1));
+        Heroe p3 = crearHeroe(ClaseHeroe.SABOTEADOR, "P3", "Sofi", 2, mapa.getPuntoInicio(2));
 
-        AccionesEntorno entorno = new AccionesEntorno() {
-            @Override
-            public void agregarProyectil(Proyectil proyectil) {
-                proyectiles.add(proyectil);
-            }
+        p1.intentarUsarEspecial(motor, Direccion.ABAJO);
+        p2.intentarUsarEspecial(motor, Direccion.DERECHA);
+        p3.intentarUsarEspecial(motor, Direccion.IZQUIERDA);
 
-            @Override
-            public void agregarTrampa(Trampa trampa) {
-                trampas.add(trampa);
-            }
-
-            @Override
-            public boolean colocarMuroArtificial(PosicionGrilla celda) {
-                return mapa.colocarMuroArtificial(celda);
-            }
-
-            @Override
-            public boolean esCeldaLibreParaConstruir(PosicionGrilla celda) {
-                return mapa.esTransitable(celda) && !celda.equals(mapa.getPosicionNucleo());
-            }
-        };
-
-        Heroe p1 = FabricaHeroes.crearHeroe("P1", "Ana", 0, ClaseHeroe.TIRADOR, mapa.getPuntoInicio(0));
-        Heroe p2 = FabricaHeroes.crearHeroe("P2", "Luis", 1, ClaseHeroe.TANQUE, mapa.getPuntoInicio(1));
-        Heroe p3 = FabricaHeroes.crearHeroe("P3", "Sofi", 2, ClaseHeroe.SABOTEADOR, mapa.getPuntoInicio(2));
-
-        p1.intentarUsarEspecial(entorno, Direccion.ABAJO);
-        p2.intentarUsarEspecial(entorno, Direccion.DERECHA);
-        p3.intentarUsarEspecial(entorno, Direccion.IZQUIERDA);
-
+        List<InstantaneaMundo.InfoProyectil> proyectiles = motor.construirInstantanea().getProyectiles();
         System.out.println("Proyectiles creados (Tirador perforante): " + proyectiles.size()
                 + ", perforante=" + proyectiles.get(0).esPerforante());
         System.out.println("Escudo activo en Tanque: " + p2.tieneEscudoActivo());
-        System.out.println("Muro artificial colocado por Saboteador en "
-                + p3.getCeldaActual().desplazar(Direccion.IZQUIERDA) + ": "
-                + mapa.getCelda(p3.getCeldaActual().desplazar(Direccion.IZQUIERDA).getFila(),
-                p3.getCeldaActual().desplazar(Direccion.IZQUIERDA).getColumna()));
+        PosicionGrilla celdaMuro = p3.getCeldaActual().desplazar(Direccion.IZQUIERDA);
+        System.out.println("Muro artificial colocado por Saboteador en " + celdaMuro + ": "
+                + mapa.getCelda(celdaMuro.getFila(), celdaMuro.getColumna()));
 
         try {
-            p1.intentarUsarEspecial(entorno, Direccion.ABAJO);
+            p1.intentarUsarEspecial(motor, Direccion.ABAJO);
             throw new AssertionError("Debio lanzar ExcepcionAccionInvalida por enfriamiento.");
         } catch (ExcepcionAccionInvalida e) {
             System.out.println("Excepcion esperada capturada: " + e.getCodigoError() + " -> " + e.getMessage());
@@ -94,5 +67,10 @@ public final class PruebaNucleoConsola {
         p1.actualizarTemporizadores(5.1);
         System.out.println("Tras 5.1s -> vivo=" + p1.estaVivo() + ", HP=" + p1.getHp()
                 + ", pos=" + p1.getCeldaActual());
+    }
+
+    private static Heroe crearHeroe(ClaseHeroe clase, String id, String nombre, int indice, PosicionGrilla inicio) {
+        FabricaHeroes fabrica = FabricaHeroes.obtenerFabrica(clase);
+        return fabrica.crearHeroe(id, nombre, indice, inicio);
     }
 }

@@ -3,12 +3,16 @@ package com.crystalheist.comun.modelo;
 import java.util.Objects;
 
 /**
- * Objeto de valor inmutable que representa una coordenada (fila, columna) en la grilla.
+ * Celda del mapa identificada por su fila y su columna. No cambia una vez creada.
  */
 public final class PosicionGrilla {
 
     private final int fila;
     private final int columna;
+
+    public PosicionGrilla() {
+        this(0, 0);
+    }
 
     public PosicionGrilla(int fila, int columna) {
         this.fila = fila;
@@ -23,10 +27,16 @@ public final class PosicionGrilla {
         return columna;
     }
 
+    /**
+     * @return la celda vecina en la direccion dada.
+     */
     public PosicionGrilla desplazar(Direccion direccion) {
         return new PosicionGrilla(fila + direccion.getDy(), columna + direccion.getDx());
     }
 
+    /**
+     * @return cantidad de celdas entre ambas posiciones, sin contar diagonales.
+     */
     public int distanciaManhattan(PosicionGrilla otra) {
         return Math.abs(this.fila - otra.fila) + Math.abs(this.columna - otra.columna);
     }

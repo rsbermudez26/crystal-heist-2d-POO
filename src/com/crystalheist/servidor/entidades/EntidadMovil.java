@@ -4,8 +4,7 @@ import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.servidor.nucleo.MapaLaberinto;
 
 /**
- * Clase abstracta para entidades con capacidad de desplazamiento bidireccional
- * y deteccion de colisiones suaves contra las celdas solidas del mapa.
+ * Entidad que puede desplazarse por el laberinto sin atravesar los muros.
  */
 public abstract class EntidadMovil extends Entidad {
 
@@ -57,6 +56,9 @@ public abstract class EntidadMovil extends Entidad {
         return true;
     }
 
+    /**
+     * Revisa todas las celdas que tocaria la entidad si estuviera centrada en (cx, cy).
+     */
     protected boolean posicionValida(double cx, double cy, MapaLaberinto mapa) {
         double r = getRadio();
         int colMin = (int) Math.floor(cx - r);

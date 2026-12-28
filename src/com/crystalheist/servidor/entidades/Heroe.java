@@ -11,8 +11,8 @@ import com.crystalheist.servidor.modificadores.EstadisticasHeroe;
 import com.crystalheist.servidor.nucleo.AccionesEntorno;
 
 /**
- * Clase abstracta que encapsula el estado y comportamiento comun de los 3 heroes
- * (Tirador, Tanque y Saboteador).
+ * Personaje controlado por un jugador. Reune lo que comparten las tres clases;
+ * cada subclase define su propia habilidad especial.
  */
 public abstract class Heroe extends EntidadMovil {
 
@@ -52,7 +52,7 @@ public abstract class Heroe extends EntidadMovil {
         this.enfriamientoEspecial = 0.0;
         this.tiempoReaparicion = 0.0;
         this.vivo = true;
-        this.estadisticas = EstadisticasBase.INSTANCIA;
+        this.estadisticas = new EstadisticasBase();
     }
 
     public String getNombreJugador() {
@@ -107,12 +107,20 @@ public abstract class Heroe extends EntidadMovil {
         return estadisticas.tieneEscudoActivo();
     }
 
+    /**
+     * Activa un modificador temporal. El decorador debe envolver las estadisticas actuales
+     * para que los efectos se acumulen.
+     */
     public void aplicarDecorador(DecoradorEstadisticasHeroe decorador) {
         if (decorador != null) {
             this.estadisticas = decorador;
         }
     }
 
+    /**
+     * Velocidad real del heroe: baja con cada cristal, hasta un minimo,
+     * y cambia con los modificadores activos.
+     */
     public double getVelocidadEfectiva() {
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
         double factorPeso = Math.max(
@@ -121,6 +129,9 @@ public abstract class Heroe extends EntidadMovil {
         return getVelocidadBase() * factorPeso * estadisticas.getMultiplicadorVelocidad();
     }
 
+    /**
+     * Resplandor del heroe en celdas. Crece con los cristales y vale 0 con Camuflaje.
+     */
     public double getRadioBrillo() {
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
         double brilloBase = cfg.getRadioBrilloBaseCeldas() + (cristalesLlevados * cfg.getRadioBrilloPorCristal());
@@ -133,6 +144,11 @@ public abstract class Heroe extends EntidadMovil {
         }
     }
 
+    /**
+     * Pasa los cristales que lleva a su cuenta de depositados.
+     *
+     * @return cantidad depositada.
+     */
     public int depositarCristales() {
         int cantidad = cristalesLlevados;
         cristalesDepositados += cantidad;
@@ -140,12 +156,22 @@ public abstract class Heroe extends EntidadMovil {
         return cantidad;
     }
 
+    /**
+     * Vacia el inventario; el motor se encarga de dejar los cristales en el suelo.
+     *
+     * @return cantidad que llevaba.
+     */
     public int derramarCristales() {
         int cantidad = cristalesLlevados;
         cristalesLlevados = 0;
         return cantidad;
     }
 
+    /**
+     * Resta HP, salvo que tenga el escudo activo. Al llegar a 0 comienza la espera para reaparecer.
+     *
+     * @return danio que realmente recibio.
+     */
     public int recibirDanio(int cantidad) {
         if (!vivo || cantidad <= 0 || estadisticas.tieneEscudoActivo()) {
             return 0;
@@ -160,26 +186,34 @@ public abstract class Heroe extends EntidadMovil {
         return danioReal;
     }
 
+    /**
+     * Recupera HP sin pasar del maximo.
+     */
     public void curar(int cantidad) {
         if (vivo && cantidad > 0) {
             hp = Math.min(hpMaximo, hp + cantidad);
         }
     }
 
+    /**
+     * Devuelve al heroe a su punto de inicio con la vida completa y sin modificadores.
+     */
     public void reaparecer() {
         this.hp = hpMaximo;
         this.vivo = true;
         this.tiempoReaparicion = 0.0;
         this.enfriamientoPrimario = 0.0;
         this.enfriamientoEspecial = 0.0;
-        this.estadisticas = EstadisticasBase.INSTANCIA;
+        this.estadisticas = new EstadisticasBase();
         setX(puntoInicio.getColumna() + 0.5);
         setY(puntoInicio.getFila() + 0.5);
     }
 
     /**
-     * Actualiza enfriamientos, decoradores y temporizador de reaparicion.
-     * @return true si el heroe acaba de reaparecer en este tick.
+     * Descuenta el tiempo de recargas, modificadores y reaparicion.
+     *
+     * @param dt segundos transcurridos.
+     * @return true si el heroe acaba de reaparecer.
      */
     public boolean actualizarTemporizadores(double dt) {
         if (dt <= 0.0) {
@@ -206,6 +240,11 @@ public abstract class Heroe extends EntidadMovil {
         return false;
     }
 
+    /**
+     * Dispara en la direccion dada, o hacia donde mira si no se indica ninguna.
+     *
+     * @throws ExcepcionAccionInvalida si esta incapacitado o el arma sigue en recarga.
+     */
     public void intentarDisparoPrimario(AccionesEntorno entorno, Direccion direccion) throws ExcepcionAccionInvalida {
         if (!vivo) {
             throw new ExcepcionAccionInvalida("No puedes disparar mientras estas incapacitado.");
@@ -233,6 +272,11 @@ public abstract class Heroe extends EntidadMovil {
         enfriamientoPrimario = cfg.getEnfriamientoDisparoPrimarioSeg();
     }
 
+    /**
+     * Usa la habilidad de su clase y deja corriendo la recarga.
+     *
+     * @throws ExcepcionAccionInvalida si esta incapacitado o la habilidad sigue en recarga.
+     */
     public void intentarUsarEspecial(AccionesEntorno entorno, Direccion direccion) throws ExcepcionAccionInvalida {
         if (!vivo) {
             throw new ExcepcionAccionInvalida("No puedes usar habilidades mientras estas incapacitado.");
@@ -251,7 +295,7 @@ public abstract class Heroe extends EntidadMovil {
     }
 
     /**
-     * Habilidad Especial Polimorfica definida por cada subclase de heroe.
+     * Habilidad propia de cada clase de heroe.
      */
     protected abstract void ejecutarHabilidadEspecial(AccionesEntorno entorno, Direccion direccion);
 }

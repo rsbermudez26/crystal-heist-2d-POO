@@ -13,8 +13,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Implementacion concreta de ControladorGuardias.
- * Gestiona los guardias IA autonomos dentro del laberinto (2 por defecto en esquinas opuestas).
+ * Crea los dos guardias de la partida, en esquinas opuestas, y los actualiza en cada tick.
  */
 public class GestorGuardiasIA implements ControladorGuardias {
 

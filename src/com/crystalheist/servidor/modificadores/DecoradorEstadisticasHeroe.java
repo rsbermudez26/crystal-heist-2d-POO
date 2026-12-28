@@ -1,15 +1,16 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Clase abstracta base del patron Decorator para modificadores temporales de heroe.
+ * Decorador base: envuelve unas estadisticas y las deja pasar sin cambios.
+ * Cada decorador concreto modifica solo el valor que le corresponde.
  */
 public abstract class DecoradorEstadisticasHeroe implements EstadisticasHeroe {
 
-    protected EstadisticasHeroe envuelto;
-    protected double tiempoRestante;
+    private EstadisticasHeroe envuelto;
+    private double tiempoRestante;
 
     protected DecoradorEstadisticasHeroe(EstadisticasHeroe envuelto, double duracionSeg) {
-        this.envuelto = (envuelto != null) ? envuelto : EstadisticasBase.INSTANCIA;
+        this.envuelto = (envuelto != null) ? envuelto : new EstadisticasBase();
         this.tiempoRestante = Math.max(0.0, duracionSeg);
     }
 

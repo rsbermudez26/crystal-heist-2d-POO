@@ -3,18 +3,20 @@ package com.crystalheist.servidor.nucleo;
 import com.crystalheist.servidor.entidades.Heroe;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Puerto de integracion para los Guardias de Seguridad (IA).
- * Aplica Inversion de Dependencias (DIP): MotorJuego se ejecuta con o sin
- * modulo de IA conectado, facilitando pruebas y trabajo paralelo en equipo.
+ * Maneja a los guardias de la partida. El motor lo llama en cada tick
+ * sin conocer como funciona su IA.
  */
 public interface ControladorGuardias {
 
-    ControladorGuardias NINGUNO = (mapa, heroes, motor, dt) -> Collections.emptyList();
-
+    /**
+     * Mueve a los guardias y aplica sus ataques.
+     *
+     * @param dt segundos transcurridos.
+     * @return posicion y estado de cada guardia.
+     */
     List<InstantaneaMundo.InfoGuardia> actualizar(
             MapaLaberinto mapa,
             Collection<Heroe> heroes,

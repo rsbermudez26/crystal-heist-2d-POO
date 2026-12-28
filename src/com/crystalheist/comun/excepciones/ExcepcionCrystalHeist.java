@@ -1,12 +1,16 @@
 package com.crystalheist.comun.excepciones;
 
 /**
- * Excepcion raiz verificada del dominio CRYSTAL HEIST 2D.
- * Facilita una jerarquia de excepciones coherente y captura uniforme.
+ * Excepcion base del juego. El codigo identifica el tipo de error
+ * para poder enviarlo al cliente.
  */
 public class ExcepcionCrystalHeist extends Exception {
 
     private final String codigoError;
+
+    public ExcepcionCrystalHeist() {
+        this("ERROR_JUEGO", "Ocurrio un error en el juego.");
+    }
 
     public ExcepcionCrystalHeist(String codigoError, String mensaje) {
         super(mensaje);

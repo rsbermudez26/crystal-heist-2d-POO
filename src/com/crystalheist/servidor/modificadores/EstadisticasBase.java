@@ -1,14 +1,9 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Implementacion base de EstadisticasHeroe sin modificadores activos.
+ * Estadisticas normales de un heroe, sin ningun modificador.
  */
-public final class EstadisticasBase implements EstadisticasHeroe {
-
-    public static final EstadisticasBase INSTANCIA = new EstadisticasBase();
-
-    private EstadisticasBase() {
-    }
+public class EstadisticasBase implements EstadisticasHeroe {
 
     @Override
     public double getMultiplicadorVelocidad() {
@@ -32,7 +27,7 @@ public final class EstadisticasBase implements EstadisticasHeroe {
 
     @Override
     public void actualizar(double dt) {
-        // Sin estado temporal que actualizar.
+        // No hay tiempos que descontar.
     }
 
     @Override

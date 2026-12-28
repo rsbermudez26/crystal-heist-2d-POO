@@ -11,17 +11,12 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Representa la matriz dinamica del laberinto (pasillos, muros fijos,
- * bloques destructibles, Nucleo de Energia y 3 Zonas de Escape).
+ * Laberinto de la partida. Guarda el tipo de cada celda, que puede cambiar
+ * cuando se rompe un bloque o se levanta un muro.
  */
 public class MapaLaberinto {
 
-    /**
-     * Plantilla simetrica 21x15 inspirada en el esquema del enunciado:
-     * - Z1 (arriba), Z2 (izquierda), Z3 (derecha)
-     * - C: Nucleo de Energia central
-     * - #: muro indestructible, B: bloque destructible, .: pasillo
-     */
+    // # muro, B bloque destructible, . pasillo, C Nucleo y 1, 2, 3 las Zonas de Escape
     private static final String[] PLANTILLA_POR_DEFECTO = {
         "#####################",
         "#.........1.........#",
@@ -48,6 +43,11 @@ public class MapaLaberinto {
     private final PosicionGrilla[] puntosInicio;
     private final List<PosicionGrilla> puntosPatrulla;
 
+    /**
+     * Arma el mapa a partir de una plantilla de texto, con una letra por celda.
+     *
+     * @throws ExcepcionMapaInvalido si las filas no miden lo mismo o falta el Nucleo o una Zona de Escape.
+     */
     public MapaLaberinto(String[] plantilla) throws ExcepcionMapaInvalido {
         if (plantilla == null || plantilla.length == 0 || plantilla[0] == null || plantilla[0].isEmpty()) {
             throw new ExcepcionMapaInvalido("La plantilla del laberinto no puede estar vacia.");
@@ -87,46 +87,6 @@ public class MapaLaberinto {
         this.puntosPatrulla = construirPuntosPatrulla();
     }
 
-    public static MapaLaberinto crearMapaPorDefecto() {
-        try {
-            return new MapaLaberinto(PLANTILLA_POR_DEFECTO);
-        } catch (ExcepcionMapaInvalido e) {
-            throw new IllegalStateException("La plantilla por defecto es invalida: " + e.getMessage(), e);
-        }
-    }
-
-    public void validar() throws ExcepcionMapaInvalido {
-        if (filas < 7 || columnas < 7) {
-            throw new ExcepcionMapaInvalido("Dimensiones minimas del mapa: 7x7.");
-        }
-        if (posicionNucleo == null) {
-            throw new ExcepcionMapaInvalido("El mapa debe contener un Nucleo de Energia (C).");
-        }
-        for (int i = 0; i < zonasEscape.length; i++) {
-            if (zonasEscape[i] == null) {
-                throw new ExcepcionMapaInvalido("Falta la Zona de Escape #" + (i + 1) + ".");
-            }
-        }
-    }
-
-    private List<PosicionGrilla> construirPuntosPatrulla() {
-        List<PosicionGrilla> puntos = new ArrayList<>();
-        PosicionGrilla[] candidatos = {
-            new PosicionGrilla(1, 1),
-            new PosicionGrilla(1, columnas - 2),
-            new PosicionGrilla(filas - 2, columnas - 2),
-            new PosicionGrilla(filas - 2, 1),
-            new PosicionGrilla(5, columnas / 2),
-            new PosicionGrilla(filas - 6, columnas / 2)
-        };
-        for (PosicionGrilla pos : candidatos) {
-            if (esTransitable(pos.getFila(), pos.getColumna())) {
-                puntos.add(pos);
-            }
-        }
-        return Collections.unmodifiableList(puntos);
-    }
-
     public int getFilas() {
         return filas;
     }
@@ -161,6 +121,52 @@ public class MapaLaberinto {
         return puntosPatrulla;
     }
 
+    /**
+     * @return el mapa de 21x15 basado en el dibujo del enunciado.
+     */
+    public static MapaLaberinto crearMapaPorDefecto() {
+        try {
+            return new MapaLaberinto(PLANTILLA_POR_DEFECTO);
+        } catch (ExcepcionMapaInvalido e) {
+            throw new IllegalStateException("La plantilla por defecto es invalida: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Comprueba que el mapa tenga el tamano minimo, un Nucleo y las tres Zonas de Escape.
+     */
+    public void validar() throws ExcepcionMapaInvalido {
+        if (filas < 7 || columnas < 7) {
+            throw new ExcepcionMapaInvalido("Dimensiones minimas del mapa: 7x7.");
+        }
+        if (posicionNucleo == null) {
+            throw new ExcepcionMapaInvalido("El mapa debe contener un Nucleo de Energia (C).");
+        }
+        for (int i = 0; i < zonasEscape.length; i++) {
+            if (zonasEscape[i] == null) {
+                throw new ExcepcionMapaInvalido("Falta la Zona de Escape #" + (i + 1) + ".");
+            }
+        }
+    }
+
+    private List<PosicionGrilla> construirPuntosPatrulla() {
+        List<PosicionGrilla> puntos = new ArrayList<>();
+        PosicionGrilla[] candidatos = {
+            new PosicionGrilla(1, 1),
+            new PosicionGrilla(1, columnas - 2),
+            new PosicionGrilla(filas - 2, columnas - 2),
+            new PosicionGrilla(filas - 2, 1),
+            new PosicionGrilla(5, columnas / 2),
+            new PosicionGrilla(filas - 6, columnas / 2)
+        };
+        for (PosicionGrilla pos : candidatos) {
+            if (esTransitable(pos.getFila(), pos.getColumna())) {
+                puntos.add(pos);
+            }
+        }
+        return Collections.unmodifiableList(puntos);
+    }
+
     public boolean estaDentro(int fila, int columna) {
         return fila >= 0 && fila < filas && columna >= 0 && columna < columnas;
     }
@@ -186,6 +192,11 @@ public class MapaLaberinto {
         return pos != null && esTransitable(pos.getFila(), pos.getColumna());
     }
 
+    /**
+     * Convierte un bloque destructible en pasillo.
+     *
+     * @return true si habia un bloque que romper.
+     */
     public boolean destruirBloque(int fila, int columna) {
         if (!estaDentro(fila, columna)) {
             return false;
@@ -197,6 +208,11 @@ public class MapaLaberinto {
         return false;
     }
 
+    /**
+     * Levanta un muro del Saboteador, solo sobre un pasillo.
+     *
+     * @return true si se pudo colocar.
+     */
     public boolean colocarMuroArtificial(PosicionGrilla pos) {
         if (pos == null || !estaDentro(pos.getFila(), pos.getColumna())) {
             return false;
@@ -208,6 +224,9 @@ public class MapaLaberinto {
         return false;
     }
 
+    /**
+     * @return las celdas vecinas por las que se puede caminar.
+     */
     public List<PosicionGrilla> obtenerCeldasAdyacentesLibres(PosicionGrilla origen) {
         List<PosicionGrilla> libres = new ArrayList<>();
         Direccion[] dirs = {Direccion.ARRIBA, Direccion.ABAJO, Direccion.IZQUIERDA, Direccion.DERECHA};
@@ -220,6 +239,9 @@ public class MapaLaberinto {
         return libres;
     }
 
+    /**
+     * @return el codigo de todas las celdas en una sola linea, fila por fila.
+     */
     public String serializarCeldas() {
         StringBuilder sb = new StringBuilder(filas * columnas);
         for (int f = 0; f < filas; f++) {

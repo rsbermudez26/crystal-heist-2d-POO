@@ -4,7 +4,7 @@ import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoConsumible;
 
 /**
- * Consumible / modificador (bonus) revelado al destruir un bloque.
+ * Objeto que aparece al romper un bloque y da una ventaja a quien lo recoge.
  */
 public class Consumible extends Entidad {
 
@@ -12,6 +12,10 @@ public class Consumible extends Entidad {
 
     private final TipoConsumible tipo;
     private final PosicionGrilla celda;
+
+    public Consumible() {
+        this("", TipoConsumible.POCION_SALUD, new PosicionGrilla());
+    }
 
     public Consumible(String id, TipoConsumible tipo, PosicionGrilla celda) {
         super(id, celda.getColumna() + 0.5, celda.getFila() + 0.5, RADIO_CONSUMIBLE);
