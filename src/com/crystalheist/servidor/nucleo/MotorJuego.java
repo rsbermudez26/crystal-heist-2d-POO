@@ -44,6 +44,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 public class MotorJuego implements AccionesEntorno {
 
     private static final String ORIGEN_LOG = "MotorJuego";
+    private static final double DT_MAXIMO_SEG = 0.05;
+    private static final double ALCANCE_EMBESTIDA = 0.14;
 
     private final MapaLaberinto mapa;
     private final ModoJuego modoJuego;
@@ -280,22 +282,27 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     /**
-     * Avanza la partida un paso.
+     * Avanza la partida un paso. Si el servidor se retrasa, el tiempo del paso se recorta
+     * para que nada de un salto brusco; con un tiempo nulo o negativo la partida no avanza.
      *
      * @param dt segundos transcurridos desde el tick anterior.
      * @return el estado resultante, listo para enviarse a los clientes.
      */
     public synchronized InstantaneaMundo avanzarTick(double dt) {
+        if (dt <= 0.0) {
+            return construirInstantanea();
+        }
+        double dtTick = Math.min(dt, DT_MAXIMO_SEG);
         tickActual++;
         procesarColaComandos();
 
         if (fase == FaseJuego.EN_CURSO || fase == FaseJuego.CUENTA_REGRESIVA) {
-            actualizarHeroes(dt);
-            actualizarProyectiles(dt);
-            actualizarTrampas(dt);
-            actualizarNucleoEnergia(dt);
-            ultimosGuardias = controladorGuardias.actualizar(mapa, heroes.values(), this, dt);
-            evaluarCondicionVictoria(dt);
+            actualizarHeroes(dtTick);
+            actualizarProyectiles(dtTick);
+            actualizarTrampas(dtTick);
+            actualizarNucleoEnergia(dtTick);
+            ultimosGuardias = controladorGuardias.actualizar(mapa, heroes.values(), this, dtTick);
+            evaluarCondicionVictoria(dtTick);
         }
 
         return construirInstantanea();
@@ -339,15 +346,43 @@ public class MotorJuego implements AccionesEntorno {
         }
     }
 
+    /**
+     * Adelanta la caja del heroe en la direccion de avance y rompe todo lo destructible que toque,
+     * tambien con las esquinas.
+     */
     private void romperBloquePorEmbestida(Heroe heroe, Direccion dir) {
-        double pruebaX = heroe.getX() + dir.getDx() * (heroe.getRadio() + 0.14);
-        double pruebaY = heroe.getY() + dir.getDy() * (heroe.getRadio() + 0.14);
-        int fila = (int) Math.floor(pruebaY);
-        int col = (int) Math.floor(pruebaX);
-        if (mapa.destruirBloque(fila, col)) {
-            intentarGenerarConsumible(new PosicionGrilla(fila, col));
-            log.depurar(ORIGEN_LOG, heroe.getNombreJugador() + " embistio bloque en (" + fila + "," + col + ")");
+        double r = heroe.getRadio();
+        double cajaX = heroe.getX() + dir.getDx() * ALCANCE_EMBESTIDA;
+        double cajaY = heroe.getY() + dir.getDy() * ALCANCE_EMBESTIDA;
+        int filaMin = (int) Math.floor(cajaY - r);
+        int filaMax = (int) Math.floor(cajaY + r);
+        int colMin = (int) Math.floor(cajaX - r);
+        int colMax = (int) Math.floor(cajaX + r);
+
+        for (int f = filaMin; f <= filaMax; f++) {
+            for (int c = colMin; c <= colMax; c++) {
+                if (destruirCeldaYGenerarBonus(f, c)) {
+                    log.depurar(ORIGEN_LOG, heroe.getNombreJugador() + " embistio bloque en (" + f + "," + c + ")");
+                }
+            }
         }
+    }
+
+    /**
+     * Rompe la celda y, si era un bloque del mapa, puede soltar un consumible.
+     * Los muros del Saboteador no sueltan nada: podria levantarlos y romperlos sin fin.
+     *
+     * @return true si habia algo que romper.
+     */
+    private boolean destruirCeldaYGenerarBonus(int fila, int col) {
+        TipoCelda original = mapa.getCelda(fila, col);
+        if (!mapa.destruirBloque(fila, col)) {
+            return false;
+        }
+        if (original == TipoCelda.BLOQUE_DESTRUCTIBLE) {
+            intentarGenerarConsumible(new PosicionGrilla(fila, col));
+        }
+        return true;
     }
 
     private void recolectarCristales(Heroe heroe) {
@@ -423,9 +458,7 @@ public class MotorJuego implements AccionesEntorno {
             return;
         }
         if (celda.esDestructible()) {
-            if (mapa.destruirBloque(fila, col)) {
-                intentarGenerarConsumible(new PosicionGrilla(fila, col));
-            }
+            destruirCeldaYGenerarBonus(fila, col);
             proyectil.registrarBloqueDestruido();
             return;
         }

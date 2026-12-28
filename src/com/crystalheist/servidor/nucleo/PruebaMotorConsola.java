@@ -6,11 +6,14 @@ import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
 import com.crystalheist.servidor.entidades.Heroe;
+import com.crystalheist.servidor.entidades.Proyectil;
+import com.crystalheist.servidor.modificadores.DecoradorEscudo;
+import com.crystalheist.servidor.modificadores.DecoradorVelocidad;
 import com.crystalheist.servidor.modos.ModoExtraccion;
 
 /**
  * Prueba por consola de una partida completa en Modo Extraccion, el ingreso
- * a la sala y las celdas donde el Saboteador no puede poner muros.
+ * a la sala, los muros del Saboteador, el limite de velocidad y la embestida del Tanque.
  */
 public final class PruebaMotorConsola {
 
@@ -62,6 +65,9 @@ public final class PruebaMotorConsola {
 
         probarReingresoEnSala();
         probarMurosDelSaboteador();
+        probarBonusAlRomper();
+        probarLimiteDeVelocidad();
+        probarEmbestidaDescentrada();
     }
 
     private static void probarReingresoEnSala() throws ExcepcionSalaLlena {
@@ -119,6 +125,112 @@ public final class PruebaMotorConsola {
         boolean hayTrampa = !snap.getTrampas().isEmpty();
         verificar(hayMuro == seEsperaMuro && hayTrampa != seEsperaMuro,
                 "Saboteador " + caso + " -> " + (seEsperaMuro ? "muro" : "trampa"));
+    }
+
+    private static void probarBonusAlRomper() throws ExcepcionSalaLlena {
+        // Los bloques del mapa sirven de control: con 100 intentos es casi imposible que no suelten nada.
+        verificar(contarBonusPorDisparo(TipoCelda.MURO_ARTIFICIAL) == 0,
+                "100 muros artificiales rotos a disparos no sueltan consumibles");
+        verificar(contarBonusPorDisparo(TipoCelda.BLOQUE_DESTRUCTIBLE) > 0,
+                "los bloques rotos a disparos si sueltan consumibles");
+        verificar(contarBonusPorEmbestida(TipoCelda.MURO_ARTIFICIAL) == 0,
+                "100 muros artificiales embestidos no sueltan consumibles");
+        verificar(contarBonusPorEmbestida(TipoCelda.BLOQUE_DESTRUCTIBLE) > 0,
+                "los bloques embestidos si sueltan consumibles");
+    }
+
+    private static int contarBonusPorDisparo(TipoCelda tipo) throws ExcepcionSalaLlena {
+        MotorJuego motor = crearPartida();
+        for (int i = 0; i < 100; i++) {
+            motor.getMapa().setCelda(1, 5, tipo);
+            motor.agregarProyectil(new Proyectil("D" + i, "P1", 4.9, 1.5, Direccion.DERECHA, 9.0, 20, false, 1));
+            motor.avanzarTick(DT);
+            exigirCeldaRota(motor, 1, 5);
+        }
+        return motor.construirInstantanea().getConsumibles().size();
+    }
+
+    private static int contarBonusPorEmbestida(TipoCelda tipo) throws ExcepcionSalaLlena {
+        MotorJuego motor = crearPartida();
+        Heroe tanque = motor.getHeroe("P2");
+        tanque.aplicarDecorador(new DecoradorEscudo(tanque.getEstadisticas(), 60.0));
+        motor.encolarComando(new ComandoMover("P2", Direccion.DERECHA));
+        for (int i = 0; i < 100; i++) {
+            motor.getMapa().setCelda(1, 5, tipo);
+            ubicar(tanque, 4.6, 1.5);
+            motor.avanzarTick(DT);
+            exigirCeldaRota(motor, 1, 5);
+        }
+        return motor.construirInstantanea().getConsumibles().size();
+    }
+
+    private static void probarLimiteDeVelocidad() throws ExcepcionSalaLlena {
+        MotorJuego motor = crearPartida();
+        Heroe heroe = motor.getHeroe("P1");
+        for (int i = 0; i < 3; i++) {
+            heroe.aplicarDecorador(new DecoradorVelocidad(heroe.getEstadisticas(), 1.45, 60.0));
+        }
+        double velocidadMaxima = heroe.getVelocidadBase() * 2.0;
+        verificar(heroe.getVelocidadEfectiva() <= velocidadMaxima + 1e-9,
+                "3 propulsores no pasan del doble de la velocidad base");
+
+        ubicar(heroe, 1.5, 1.5);
+        motor.encolarComando(new ComandoMover("P1", Direccion.DERECHA));
+        motor.avanzarTick(1.0);
+        double avance = heroe.getX() - 1.5;
+        verificar(avance > 0.0 && avance <= velocidadMaxima * 0.05 + 1e-9,
+                "un tick de 1.0 s avanza como maximo lo que corresponde a 0.05 s");
+
+        // Bajo (1,7) hay un muro # y luego pasillo: un salto de 2 celdas caeria justo al otro lado.
+        double[] tiempos = {0.1, 0.5, 1.0, 2.0 / heroe.getVelocidadEfectiva()};
+        motor.encolarComando(new ComandoMover("P1", Direccion.ABAJO));
+        for (double dt : tiempos) {
+            ubicar(heroe, 7.5, 1.5);
+            for (int i = 0; i < 20; i++) {
+                motor.avanzarTick(dt);
+            }
+            verificar(heroe.getY() < 2.0, String.format("con dt=%.2f el heroe no atraviesa el muro", dt));
+        }
+
+        ubicar(heroe, 7.5, 1.4);
+        boolean avanzo = heroe.mover(Direccion.ABAJO, 2.0, 1.0, motor.getMapa());
+        verificar(avanzo && heroe.getY() < 2.0, "mover 2 celdas de golpe avanza solo hasta el muro");
+        verificar(!heroe.mover(Direccion.ABAJO, 2.0, 1.0, motor.getMapa()), "pegado al muro mover devuelve false");
+
+        long tick = motor.avanzarTick(DT).getTick();
+        verificar(motor.avanzarTick(0.0).getTick() == tick && motor.avanzarTick(-1.0).getTick() == tick,
+                "un dt nulo o negativo no avanza la partida");
+    }
+
+    private static void probarEmbestidaDescentrada() throws ExcepcionSalaLlena {
+        // El centro del Tanque baja por el pasillo (6,10), pero su esquina izquierda toca el bloque (6,9).
+        MotorJuego motor = crearPartida();
+        Heroe tanque = motor.getHeroe("P2");
+        ubicar(tanque, 10.25, 5.5);
+        motor.encolarComando(new ComandoMover("P2", Direccion.ABAJO));
+        avanzar(motor, 15);
+        verificar(tanque.getY() < 6.0 && motor.getMapa().getCelda(6, 9) == TipoCelda.BLOQUE_DESTRUCTIBLE,
+                "sin escudo el bloque de la esquina detiene al Tanque");
+
+        motor.encolarComando(new ComandoHabilidadEspecial("P2", Direccion.ABAJO));
+        avanzar(motor, 15);
+        exigirCeldaRota(motor, 6, 9);
+        verificar(tanque.getY() > 6.5, "con escudo rompe el bloque de la esquina y avanza");
+        verificar(motor.getMapa().getCelda(6, 8) == TipoCelda.BLOQUE_DESTRUCTIBLE
+                && motor.getMapa().getCelda(6, 11) == TipoCelda.BLOQUE_DESTRUCTIBLE,
+                "la embestida no rompe los bloques que no toca");
+    }
+
+    private static void avanzar(MotorJuego motor, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            motor.avanzarTick(DT);
+        }
+    }
+
+    private static void exigirCeldaRota(MotorJuego motor, int fila, int columna) {
+        if (motor.getMapa().getCelda(fila, columna) != TipoCelda.PASILLO) {
+            throw new AssertionError("Fallo: la celda (" + fila + "," + columna + ") debio romperse");
+        }
     }
 
     private static MotorJuego crearPartida() throws ExcepcionSalaLlena {

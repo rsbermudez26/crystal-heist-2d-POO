@@ -8,6 +8,8 @@ import com.crystalheist.servidor.nucleo.MapaLaberinto;
  */
 public abstract class EntidadMovil extends Entidad {
 
+    private static final double DISTANCIA_MAXIMA_SUBPASO = 0.20;
+
     private final double velocidadBase;
     private Direccion orientacion;
 
@@ -32,9 +34,10 @@ public abstract class EntidadMovil extends Entidad {
     }
 
     /**
-     * Desplaza la entidad en la direccion indicada si el mapa lo permite.
+     * Desplaza la entidad en la direccion indicada hasta donde el mapa lo permita.
+     * Los recorridos largos se hacen por tramos para no saltar por encima de un muro.
      *
-     * @return true si logro avanzar, false si no habia movimiento o un muro lo impidio.
+     * @return true si logro avanzar aunque sea un tramo, false si no habia movimiento o un muro lo impidio.
      */
     public boolean mover(Direccion direccion, double velocidadEfectiva, double dt, MapaLaberinto mapa) {
         if (direccion == null || !direccion.estaEnMovimiento() || dt <= 0.0) {
@@ -42,18 +45,24 @@ public abstract class EntidadMovil extends Entidad {
         }
         setOrientacion(direccion);
 
-        double pasoX = direccion.getDx() * velocidadEfectiva * dt;
-        double pasoY = direccion.getDy() * velocidadEfectiva * dt;
-
+        int subpasos = Math.max(1, (int) Math.ceil(velocidadEfectiva * dt / DISTANCIA_MAXIMA_SUBPASO));
+        double subDt = dt / subpasos;
         // Las direcciones no son diagonales: solo uno de los dos pasos es distinto de cero.
-        double nuevoX = getX() + pasoX;
-        double nuevoY = getY() + pasoY;
-        if (!posicionValida(nuevoX, nuevoY, mapa)) {
-            return false;
+        double pasoX = direccion.getDx() * velocidadEfectiva * subDt;
+        double pasoY = direccion.getDy() * velocidadEfectiva * subDt;
+
+        boolean avanzo = false;
+        for (int i = 0; i < subpasos; i++) {
+            double nuevoX = getX() + pasoX;
+            double nuevoY = getY() + pasoY;
+            if (!posicionValida(nuevoX, nuevoY, mapa)) {
+                return avanzo;
+            }
+            setX(nuevoX);
+            setY(nuevoY);
+            avanzo = true;
         }
-        setX(nuevoX);
-        setY(nuevoY);
-        return true;
+        return avanzo;
     }
 
     /**
