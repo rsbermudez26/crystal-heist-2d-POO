@@ -15,6 +15,24 @@ import java.util.List;
  */
 public class EstadoPatrullaje implements EstadoGuardia {
 
+    private static final double TIEMPO_IGNORAR_SEG = 3.0;
+
+    private final String idInalcanzable;
+    private double tiempoIgnorar;
+
+    public EstadoPatrullaje() {
+        this(null);
+    }
+
+    /**
+     * @param idInalcanzable jugador al que no pudo llegar. Lo ignora unos segundos, porque su brillo
+     *                       lo delataria a traves del muro y el guardia no llegaria a patrullar.
+     */
+    public EstadoPatrullaje(String idInalcanzable) {
+        this.idInalcanzable = idInalcanzable;
+        this.tiempoIgnorar = TIEMPO_IGNORAR_SEG;
+    }
+
     @Override
     public ModoGuardia getModo() {
         return ModoGuardia.PATRULLAJE;
@@ -27,8 +45,9 @@ public class EstadoPatrullaje implements EstadoGuardia {
             Collection<Heroe> heroes,
             MotorJuego motor,
             double dt) {
-        Heroe objetivo = guardia.buscarObjetivoVisible(heroes, 0.0);
-        if (objetivo != null) {
+        tiempoIgnorar = Math.max(0.0, tiempoIgnorar - dt);
+        Heroe objetivo = guardia.buscarObjetivoVisible(mapa, heroes, 0.0);
+        if (objetivo != null && !estaIgnorado(objetivo)) {
             guardia.setIdObjetivo(objetivo.getId());
             guardia.cambiarEstado(new EstadoPersecucion());
             return;
@@ -45,5 +64,9 @@ public class EstadoPatrullaje implements EstadoGuardia {
 
         double velocidad = ConfiguracionJuego.obtenerInstancia().getVelocidadPatrullajeGuardia();
         guardia.seguirRuta(velocidad, dt, mapa);
+    }
+
+    private boolean estaIgnorado(Heroe heroe) {
+        return tiempoIgnorar > 0.0 && heroe.getId().equals(idInalcanzable);
     }
 }

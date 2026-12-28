@@ -13,7 +13,8 @@ import com.crystalheist.servidor.modos.ModoExtraccion;
 
 /**
  * Prueba por consola de una partida completa en Modo Extraccion, el ingreso
- * a la sala, los muros del Saboteador, el limite de velocidad y la embestida del Tanque.
+ * a la sala, los muros del Saboteador, el limite de velocidad, la embestida del Tanque
+ * y el empate durante la cuenta regresiva.
  */
 public final class PruebaMotorConsola {
 
@@ -68,6 +69,7 @@ public final class PruebaMotorConsola {
         probarBonusAlRomper();
         probarLimiteDeVelocidad();
         probarEmbestidaDescentrada();
+        probarEmpateEnExtraccion();
     }
 
     private static void probarReingresoEnSala() throws ExcepcionSalaLlena {
@@ -219,6 +221,39 @@ public final class PruebaMotorConsola {
         verificar(motor.getMapa().getCelda(6, 8) == TipoCelda.BLOQUE_DESTRUCTIBLE
                 && motor.getMapa().getCelda(6, 11) == TipoCelda.BLOQUE_DESTRUCTIBLE,
                 "la embestida no rompe los bloques que no toca");
+    }
+
+    private static void probarEmpateEnExtraccion() throws ExcepcionSalaLlena {
+        ModoExtraccion modo = new ModoExtraccion(10, 2.0);
+        MotorJuego motor = new MotorJuego(MapaLaberinto.crearMapaPorDefecto(), modo);
+        Heroe p1 = motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
+        Heroe p2 = motor.registrarJugador("P2", "Luis", ClaseHeroe.TANQUE);
+        motor.registrarJugador("P3", "Sofi", ClaseHeroe.SABOTEADOR);
+
+        depositar(p2, 10);
+        avanzar(motor, 16);
+        double tiempoAntes = modo.getTiempoCuentaRegresivaSeg();
+        depositar(p1, 10);
+        avanzar(motor, 15);
+        double transcurrido = tiempoAntes - modo.getTiempoCuentaRegresivaSeg();
+        verificar("P2".equals(modo.getIdLiderCuentaRegresiva()) && Math.abs(transcurrido - 0.5) < 1e-6,
+                "con empate 10-10 P2 sigue de lider y su cuenta regresiva no se reinicia");
+
+        depositar(p1, 1);
+        avanzar(motor, 1);
+        verificar("P1".equals(modo.getIdLiderCuentaRegresiva()) && modo.getTiempoCuentaRegresivaSeg() == 2.0,
+                "con 11 cristales P1 toma el liderato y empieza su propia cuenta");
+
+        depositar(p2, 1);
+        avanzar(motor, 70);
+        verificar("P1".equals(motor.getResultado().getIdGanador()), "P2 empata a 11 y aun asi gana P1");
+    }
+
+    private static void depositar(Heroe heroe, int cantidad) {
+        for (int i = 0; i < cantidad; i++) {
+            heroe.recogerCristal();
+        }
+        heroe.depositarCristales();
     }
 
     private static void avanzar(MotorJuego motor, int ticks) {

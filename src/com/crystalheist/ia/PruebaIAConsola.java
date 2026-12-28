@@ -3,23 +3,30 @@ package com.crystalheist.ia;
 import com.crystalheist.comun.excepciones.ExcepcionSalaLlena;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
+import com.crystalheist.comun.modelo.ModoGuardia;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
 import com.crystalheist.comun.modelo.TipoConsumible;
 import com.crystalheist.servidor.entidades.Heroe;
+import com.crystalheist.servidor.entidades.Tirador;
 import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
 import com.crystalheist.servidor.nucleo.ComandoHabilidadEspecial;
 import com.crystalheist.servidor.nucleo.InstantaneaMundo;
 import com.crystalheist.servidor.nucleo.MapaLaberinto;
 import com.crystalheist.servidor.nucleo.MotorJuego;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Prueba por consola de los guardias (rutas, persecucion y giro en esquinas)
+ * Prueba por consola de los guardias (rutas, vision, persecucion y giro en esquinas)
  * y de los efectos de los consumibles.
  */
 public final class PruebaIAConsola {
+
+    private static final double DT = 1.0 / 30.0;
 
     private PruebaIAConsola() {
     }
@@ -80,6 +87,10 @@ public final class PruebaIAConsola {
 
         probarGiroEnEsquina(bfs);
         probarMuroSobreGuardia();
+        probarVision();
+        probarObjetivoEncerrado(0);
+        probarObjetivoEncerrado(3);
+        probarObjetivoEnMismaCelda();
     }
 
     /**
@@ -126,5 +137,118 @@ public final class PruebaIAConsola {
             throw new AssertionError("El Saboteador pudo encerrar a un guardia.");
         }
         System.out.println("Saboteador sobre un guardia: deja una trampa en vez del muro");
+    }
+
+    private static void probarVision() {
+        MapaLaberinto mapa = MapaLaberinto.crearMapaPorDefecto();
+        Guardia guardia = new Guardia("G", new PosicionGrilla(1, 7), null, 0, null);
+
+        // Entre (1,7) y (3,7) esta el muro # de la celda (2,7).
+        Heroe trasMuro = new Tirador("P1", "Ana", 0, new PosicionGrilla(3, 7));
+        verificar(!detecta(guardia, mapa, trasMuro), "a 2 celdas tras un muro y sin cristales no lo detecta");
+        trasMuro.recogerCristal();
+        verificar(detecta(guardia, mapa, trasMuro), "a 2 celdas tras un muro y con un cristal lo delata el brillo");
+        new AplicadorConsumiblesDecorador().aplicar(trasMuro, TipoConsumible.CAMUFLAJE);
+        verificar(!detecta(guardia, mapa, trasMuro), "con Camuflaje no lo detecta ni con cristales");
+
+        Heroe enPasillo = new Tirador("P2", "Luis", 1, new PosicionGrilla(1, 4));
+        verificar(detecta(guardia, mapa, enPasillo), "a 3 celdas con la vista despejada lo detecta");
+        mapa.colocarMuroArtificial(new PosicionGrilla(1, 5));
+        verificar(!detecta(guardia, mapa, enPasillo), "un muro artificial tambien tapa la vista");
+
+        mapa.destruirBloque(1, 5);
+        enPasillo.setX(2.5);
+        verificar(!detecta(guardia, mapa, enPasillo), "a 5 celdas sin cristales queda fuera de rango");
+        enPasillo.recogerCristal();
+        enPasillo.recogerCristal();
+        verificar(detecta(guardia, mapa, enPasillo), "a 5 celdas con 2 cristales lo detecta");
+    }
+
+    private static boolean detecta(Guardia guardia, MapaLaberinto mapa, Heroe heroe) {
+        List<Heroe> heroes = new ArrayList<>();
+        heroes.add(heroe);
+        return guardia.buscarObjetivoVisible(mapa, heroes, 0.0) == heroe;
+    }
+
+    /**
+     * Encierra al objetivo en plena persecucion. Con cristales es mas dificil,
+     * porque el guardia lo sigue notando a traves de los muros.
+     */
+    private static void probarObjetivoEncerrado(int cristales) throws ExcepcionSalaLlena {
+        MotorJuego motor = new MotorJuego();
+        MapaLaberinto mapa = motor.getMapa();
+        Heroe heroe = motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
+        heroe.setX(4.5);
+        heroe.setY(1.5);
+        for (int i = 0; i < cristales; i++) {
+            heroe.recogerCristal();
+        }
+        BuscadorConContador buscador = new BuscadorConContador();
+        Guardia guardia = new Guardia("G", new PosicionGrilla(1, 1), mapa.getPuntosPatrulla(), 1, buscador);
+        String caso = "objetivo encerrado con " + cristales + " cristales: ";
+
+        guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+        verificar(guardia.getModoActual() == ModoGuardia.PERSECUCION, caso + "primero lo persigue");
+        mapa.colocarMuroArtificial(new PosicionGrilla(1, 3));
+        mapa.colocarMuroArtificial(new PosicionGrilla(1, 5));
+
+        int ticks = 0;
+        while (guardia.getModoActual() == ModoGuardia.PERSECUCION && ticks < 90) {
+            guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+            ticks++;
+        }
+        // Si se rindiera antes de 0.25 s, estaria buscando ruta en cada tick.
+        boolean espero = ticks * DT >= 0.25;
+        verificar(guardia.getModoActual() == ModoGuardia.PATRULLAJE && buscador.getBusquedas() <= 2 && espero,
+                caso + "vuelve a patrullar en " + ticks + " ticks y " + buscador.getBusquedas() + " busquedas");
+
+        Set<PosicionGrilla> visitadas = new HashSet<>();
+        for (int i = 0; i < 300; i++) {
+            guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+            visitadas.add(guardia.getCeldaActual());
+        }
+        verificar(visitadas.size() >= 8, caso + "patrulla " + visitadas.size() + " celdas en 10 s");
+    }
+
+    private static void probarObjetivoEnMismaCelda() throws ExcepcionSalaLlena {
+        MotorJuego motor = new MotorJuego();
+        Heroe heroe = motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
+        BuscadorConContador buscador = new BuscadorConContador();
+        Guardia guardia = new Guardia("G", new PosicionGrilla(5, 10), null, 0, buscador);
+        // Comparten la celda (5,10), cada uno en un borde y sin llegar a tocarse.
+        guardia.setX(10.02);
+        heroe.setX(10.95);
+        heroe.setY(5.5);
+
+        for (int i = 0; i < 10; i++) {
+            guardia.actualizarIA(motor.getMapa(), motor.getHeroes(), motor, DT);
+        }
+        verificar(heroe.getHp() < heroe.getHpMaximo() && buscador.getBusquedas() == 0,
+                "en la misma celda se acerca y golpea sin buscar ruta");
+    }
+
+    private static void verificar(boolean condicion, String descripcion) {
+        if (!condicion) {
+            throw new AssertionError("Fallo: " + descripcion);
+        }
+        System.out.println("OK: " + descripcion);
+    }
+
+    /**
+     * BFS que ademas cuenta cuantas veces se uso.
+     */
+    private static class BuscadorConContador extends BuscadorRutasBFS {
+
+        private int busquedas = 0;
+
+        public int getBusquedas() {
+            return busquedas;
+        }
+
+        @Override
+        public List<PosicionGrilla> calcularRuta(MapaLaberinto mapa, PosicionGrilla origen, PosicionGrilla destino) {
+            busquedas++;
+            return super.calcularRuta(mapa, origen, destino);
+        }
     }
 }

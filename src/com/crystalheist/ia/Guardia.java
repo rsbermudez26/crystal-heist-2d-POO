@@ -21,6 +21,7 @@ public class Guardia extends EntidadMovil {
 
     private static final double UMBRAL_CAMUFLAJE = 0.01;
     private static final double TOLERANCIA_CELDA = 0.14;
+    private static final double SEPARACION_MUESTRAS_VISION = 0.10;
 
     private final BuscadorRutas buscadorRutas;
     private final List<PosicionGrilla> puntosPatrulla;
@@ -134,26 +135,28 @@ public class Guardia extends EntidadMovil {
                 continue;
             }
 
-            Direccion direccion;
-            if (Math.abs(dx) >= Math.abs(dy)) {
-                direccion = (dx > 0) ? Direccion.DERECHA : Direccion.IZQUIERDA;
-            } else {
-                direccion = (dy > 0) ? Direccion.ABAJO : Direccion.ARRIBA;
-            }
-            if (!mover(direccion, velocidad, dt, mapa)) {
-                centrarEnCelda(direccion, velocidad, dt, mapa);
-            }
+            avanzarHacia(dx, dy, velocidad, dt, mapa);
             return;
         }
     }
 
     /**
-     * Busca al heroe mas cercano que pueda detectar. Mientras mas brilla, desde mas lejos lo nota.
+     * Va directo hacia un heroe que ya esta en su misma celda, hasta tocarlo.
+     */
+    public void acercarseA(Heroe objetivo, double velocidad, double dt, MapaLaberinto mapa) {
+        if (!colisionaCon(objetivo)) {
+            avanzarHacia(objetivo.getX() - getX(), objetivo.getY() - getY(), velocidad, dt, mapa);
+        }
+    }
+
+    /**
+     * Busca al heroe mas cercano que pueda detectar: lo ve si no hay muros de por medio,
+     * o nota el brillo de sus cristales aunque los haya.
      *
      * @param margenExtra celdas que se suman al rango de vision.
      * @return el heroe detectado, o null si no hay ninguno.
      */
-    public Heroe buscarObjetivoVisible(Collection<Heroe> heroes, double margenExtra) {
+    public Heroe buscarObjetivoVisible(MapaLaberinto mapa, Collection<Heroe> heroes, double margenExtra) {
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
         double rangoBase = cfg.getRangoVisionGuardiaCeldas();
         double brilloBase = cfg.getRadioBrilloBaseCeldas();
@@ -171,10 +174,13 @@ public class Guardia extends EntidadMovil {
             }
 
             double bonusBrillo = Math.max(0.0, brillo - brilloBase);
-            double radioDeteccion = rangoBase + bonusBrillo + margenExtra;
             double distancia = distanciaA(heroe);
+            boolean loVe = distancia <= rangoBase + margenExtra
+                    && tieneLineaDeVision(mapa, getX(), getY(), heroe.getX(), heroe.getY());
+            boolean loDelataElBrillo = heroe.getCristalesLlevados() > 0
+                    && distancia <= rangoBase + bonusBrillo + margenExtra;
 
-            if (distancia <= radioDeteccion && distancia < mejorDistancia) {
+            if ((loVe || loDelataElBrillo) && distancia < mejorDistancia) {
                 mejorDistancia = distancia;
                 masCercano = heroe;
             }
@@ -192,6 +198,38 @@ public class Guardia extends EntidadMovil {
             }
         }
         return null;
+    }
+
+    /**
+     * Revisa puntos seguidos entre las dos posiciones; un solo muro o bloque ya tapa la vista.
+     */
+    private boolean tieneLineaDeVision(MapaLaberinto mapa, double x1, double y1, double x2, double y2) {
+        double distancia = Math.hypot(x2 - x1, y2 - y1);
+        int muestras = (int) Math.ceil(distancia / SEPARACION_MUESTRAS_VISION);
+        for (int i = 1; i < muestras; i++) {
+            double avance = (double) i / muestras;
+            int fila = (int) Math.floor(y1 + (y2 - y1) * avance);
+            int columna = (int) Math.floor(x1 + (x2 - x1) * avance);
+            if (!mapa.esTransitable(fila, columna)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Da un paso por el eje donde falta mas distancia. Si no puede, se centra en su celda.
+     */
+    private void avanzarHacia(double dx, double dy, double velocidad, double dt, MapaLaberinto mapa) {
+        Direccion direccion;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+            direccion = (dx > 0) ? Direccion.DERECHA : Direccion.IZQUIERDA;
+        } else {
+            direccion = (dy > 0) ? Direccion.ABAJO : Direccion.ARRIBA;
+        }
+        if (!mover(direccion, velocidad, dt, mapa)) {
+            centrarEnCelda(direccion, velocidad, dt, mapa);
+        }
     }
 
     /**

@@ -78,10 +78,18 @@ public class ModoExtraccion implements ModoJuego {
     }
 
     /**
-     * @return el heroe que supera la meta con mas cristales, o null si nadie ha llegado.
+     * Busca al heroe con mas cristales entre los que llegaron a la meta. Si hay empate,
+     * conserva el liderato quien ya tenia la cuenta regresiva.
+     *
+     * @return el lider, o null si nadie ha llegado.
      */
     private Heroe buscarLiderMeta(Collection<Heroe> heroes) {
         Heroe lider = null;
+        for (Heroe heroe : heroes) {
+            if (heroe.getId().equals(idLiderCuentaRegresiva) && heroe.getCristalesDepositados() >= metaCristales) {
+                lider = heroe;
+            }
+        }
         for (Heroe heroe : heroes) {
             if (heroe.getCristalesDepositados() < metaCristales) {
                 continue;
