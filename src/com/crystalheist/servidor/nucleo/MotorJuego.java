@@ -139,12 +139,25 @@ public class MotorJuego implements AccionesEntorno {
         return heroes.get(idJugador);
     }
 
+    /**
+     * Registra un jugador en la sala y le asigna el primer puesto libre
+     * (spawn y Zona de Escape). La partida arranca al completarse la sala.
+     *
+     * @return el heroe creado para el jugador.
+     * @throws ExcepcionSalaLlena si no hay cupo, la partida ya comenzo o el id ya esta en uso.
+     */
     public synchronized Heroe registrarJugador(String idJugador, String nombreJugador, ClaseHeroe claseHeroe)
             throws ExcepcionSalaLlena {
         if (heroes.size() >= cfg.getJugadoresRequeridos()) {
             throw new ExcepcionSalaLlena("La sala ya esta llena (maximo 3 jugadores).");
         }
-        int indice = heroes.size();
+        if (fase != FaseJuego.SALA_ESPERA) {
+            throw new ExcepcionSalaLlena("La partida ya comenzo, no se admiten mas jugadores.");
+        }
+        if (heroes.containsKey(idJugador)) {
+            throw new ExcepcionSalaLlena("El jugador " + idJugador + " ya esta en la sala.");
+        }
+        int indice = buscarPrimerIndiceLibre();
         PosicionGrilla puntoInicio = mapa.getPuntoInicio(indice);
         Heroe heroe = FabricaHeroes.crearHeroe(idJugador, nombreJugador, indice, claseHeroe, puntoInicio);
         heroes.put(idJugador, heroe);
@@ -201,6 +214,18 @@ public class MotorJuego implements AccionesEntorno {
         heroe.intentarUsarEspecial(this, direccion);
     }
 
+    private int buscarPrimerIndiceLibre() {
+        boolean[] ocupados = new boolean[cfg.getJugadoresRequeridos()];
+        for (Heroe heroe : heroes.values()) {
+            ocupados[heroe.getIndiceJugador()] = true;
+        }
+        int indice = 0;
+        while (ocupados[indice]) {
+            indice++;
+        }
+        return indice;
+    }
+
     private Heroe exigirHeroe(String idJugador) throws ExcepcionAccionInvalida {
         Heroe heroe = heroes.get(idJugador);
         if (heroe == null) {
@@ -228,6 +253,10 @@ public class MotorJuego implements AccionesEntorno {
         return mapa.colocarMuroArtificial(celda);
     }
 
+    /**
+     * Indica si se puede levantar un muro en la celda sin tapar un punto de inicio,
+     * un objeto del suelo ni dejar atrapado a un heroe o guardia.
+     */
     @Override
     public boolean esCeldaLibreParaConstruir(PosicionGrilla celda) {
         if (celda == null || !mapa.esTransitable(celda)) {
@@ -237,7 +266,10 @@ public class MotorJuego implements AccionesEntorno {
             return false;
         }
         TipoCelda tipo = mapa.getCelda(celda.getFila(), celda.getColumna());
-        return tipo == TipoCelda.PASILLO;
+        return tipo == TipoCelda.PASILLO
+                && !esPuntoInicio(celda)
+                && !hayObjetoEnCelda(celda)
+                && !hayPersonajeEnCelda(celda);
     }
 
     /**
@@ -516,6 +548,46 @@ public class MotorJuego implements AccionesEntorno {
             }
         }
         return false;
+    }
+
+    private boolean hayObjetoEnCelda(PosicionGrilla celda) {
+        for (Consumible consumible : consumibles) {
+            if (consumible.estaActiva() && consumible.getCelda().equals(celda)) {
+                return true;
+            }
+        }
+        return hayCristalEnCelda(celda);
+    }
+
+    private boolean esPuntoInicio(PosicionGrilla celda) {
+        for (int i = 0; i < cfg.getJugadoresRequeridos(); i++) {
+            if (mapa.getPuntoInicio(i).equals(celda)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hayPersonajeEnCelda(PosicionGrilla celda) {
+        for (Heroe heroe : heroes.values()) {
+            if (heroe.estaVivo() && ocupaCelda(heroe.getX(), heroe.getY(), heroe.getRadio(), celda)) {
+                return true;
+            }
+        }
+        for (InstantaneaMundo.InfoGuardia guardia : ultimosGuardias) {
+            if (ocupaCelda(guardia.x, guardia.y, cfg.getRadioGuardiaCeldas(), celda)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Mismo criterio que EntidadMovil: basta con que el borde toque la celda para quedar atrapado.
+    private boolean ocupaCelda(double x, double y, double radio, PosicionGrilla celda) {
+        return celda.getColumna() >= (int) Math.floor(x - radio)
+                && celda.getColumna() <= (int) Math.floor(x + radio)
+                && celda.getFila() >= (int) Math.floor(y - radio)
+                && celda.getFila() <= (int) Math.floor(y + radio);
     }
 
     private void intentarGenerarConsumible(PosicionGrilla celda) {

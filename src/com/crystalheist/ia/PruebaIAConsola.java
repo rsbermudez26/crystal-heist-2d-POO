@@ -77,5 +77,28 @@ public final class PruebaIAConsola {
 
         motor.avanzarTick(1.0 / 30.0);
         System.out.println("Tras activar Camuflaje -> modo G1: " + g1.getModoActual());
+
+        probarGiroEnEsquina(bfs);
+    }
+
+    /**
+     * El guardia recalcula la ruta en cada tick, justo el caso que lo dejaba
+     * atascado al girar con el borde todavia en la celda anterior.
+     */
+    private static void probarGiroEnEsquina(BuscadorRutas bfs) {
+        MapaLaberinto mapa = MapaLaberinto.crearMapaPorDefecto();
+        PosicionGrilla destino = new PosicionGrilla(2, 5);
+        Guardia guardia = new Guardia("G", new PosicionGrilla(1, 1), null, 0, bfs);
+
+        int ticks = 0;
+        while (!guardia.getCeldaActual().equals(destino) && ticks < 150) {
+            guardia.setRutaActual(bfs.calcularRuta(mapa, guardia.getCeldaActual(), destino));
+            guardia.seguirRuta(3.2, 1.0 / 30.0, mapa);
+            ticks++;
+        }
+        if (!guardia.getCeldaActual().equals(destino)) {
+            throw new AssertionError("El guardia se atasco en la esquina, celda " + guardia.getCeldaActual());
+        }
+        System.out.println("Giro en esquina: G llego a " + destino + " en " + ticks + " ticks");
     }
 }

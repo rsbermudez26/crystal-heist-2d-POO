@@ -32,24 +32,29 @@ public abstract class EntidadMovil extends Entidad {
         }
     }
 
-    public void mover(Direccion direccion, double velocidadEfectiva, double dt, MapaLaberinto mapa) {
+    /**
+     * Desplaza la entidad en la direccion indicada si el mapa lo permite.
+     *
+     * @return true si logro avanzar, false si no habia movimiento o un muro lo impidio.
+     */
+    public boolean mover(Direccion direccion, double velocidadEfectiva, double dt, MapaLaberinto mapa) {
         if (direccion == null || !direccion.estaEnMovimiento() || dt <= 0.0) {
-            return;
+            return false;
         }
         setOrientacion(direccion);
 
         double pasoX = direccion.getDx() * velocidadEfectiva * dt;
         double pasoY = direccion.getDy() * velocidadEfectiva * dt;
 
+        // Las direcciones no son diagonales: solo uno de los dos pasos es distinto de cero.
         double nuevoX = getX() + pasoX;
-        if (posicionValida(nuevoX, getY(), mapa)) {
-            setX(nuevoX);
-        }
-
         double nuevoY = getY() + pasoY;
-        if (posicionValida(getX(), nuevoY, mapa)) {
-            setY(nuevoY);
+        if (!posicionValida(nuevoX, nuevoY, mapa)) {
+            return false;
         }
+        setX(nuevoX);
+        setY(nuevoY);
+        return true;
     }
 
     protected boolean posicionValida(double cx, double cy, MapaLaberinto mapa) {

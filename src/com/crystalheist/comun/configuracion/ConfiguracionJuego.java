@@ -63,6 +63,7 @@ public final class ConfiguracionJuego {
     private final double duracionCamuflajeSeg = 5.0;
 
     // --- Guardias de Seguridad (IA) ---
+    private final double radioGuardiaCeldas = 0.34;
     private final double velocidadPatrullajeGuardia = 2.1;
     private final double velocidadPersecucionGuardia = 3.2;
     private final double rangoVisionGuardiaCeldas = 4.2;
@@ -235,6 +236,10 @@ public final class ConfiguracionJuego {
 
     public double getDuracionCamuflajeSeg() {
         return duracionCamuflajeSeg;
+    }
+
+    public double getRadioGuardiaCeldas() {
+        return radioGuardiaCeldas;
     }
 
     public double getVelocidadPatrullajeGuardia() {

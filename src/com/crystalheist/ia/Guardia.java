@@ -20,7 +20,6 @@ import java.util.List;
  */
 public class Guardia extends EntidadMovil {
 
-    private static final double RADIO_GUARDIA = 0.34;
     private static final double UMBRAL_CAMUFLAJE = 0.01;
     private static final double TOLERANCIA_CELDA = 0.14;
 
@@ -43,7 +42,7 @@ public class Guardia extends EntidadMovil {
                 id,
                 posicionInicial.getColumna() + 0.5,
                 posicionInicial.getFila() + 0.5,
-                RADIO_GUARDIA,
+                ConfiguracionJuego.obtenerInstancia().getRadioGuardiaCeldas(),
                 ConfiguracionJuego.obtenerInstancia().getVelocidadPatrullajeGuardia());
         this.buscadorRutas = (buscadorRutas != null) ? buscadorRutas : new BuscadorRutasBFS();
         this.puntosPatrulla = (puntosPatrulla != null)
@@ -116,6 +115,10 @@ public class Guardia extends EntidadMovil {
         this.rutaActual = new ArrayList<>(nuevaRuta);
     }
 
+    /**
+     * Avanza hacia la siguiente celda de la ruta. Si una esquina le corta el paso,
+     * primero se centra en su celda y retoma el giro en los ticks siguientes.
+     */
     public void seguirRuta(double velocidad, double dt, MapaLaberinto mapa) {
         while (!rutaActual.isEmpty()) {
             PosicionGrilla siguiente = rutaActual.get(0);
@@ -135,7 +138,9 @@ public class Guardia extends EntidadMovil {
             } else {
                 direccion = (dy > 0) ? Direccion.ABAJO : Direccion.ARRIBA;
             }
-            mover(direccion, velocidad, dt, mapa);
+            if (!mover(direccion, velocidad, dt, mapa)) {
+                centrarEnCelda(direccion, velocidad, dt, mapa);
+            }
             return;
         }
     }
@@ -184,5 +189,21 @@ public class Guardia extends EntidadMovil {
             }
         }
         return null;
+    }
+
+    private void centrarEnCelda(Direccion bloqueada, double velocidad, double dt, MapaLaberinto mapa) {
+        PosicionGrilla celda = getCeldaActual();
+        Direccion ajuste;
+        double desvio;
+        if (bloqueada.getDx() == 0) {
+            desvio = celda.getColumna() + 0.5 - getX();
+            ajuste = (desvio > 0) ? Direccion.DERECHA : Direccion.IZQUIERDA;
+        } else {
+            desvio = celda.getFila() + 0.5 - getY();
+            ajuste = (desvio > 0) ? Direccion.ABAJO : Direccion.ARRIBA;
+        }
+        // Se recorta el paso para no pasarse del centro y quedar oscilando.
+        double tiempoAjuste = Math.min(dt, Math.abs(desvio) / velocidad);
+        mover(ajuste, velocidad, tiempoAjuste, mapa);
     }
 }
