@@ -120,11 +120,16 @@ public class Guardia extends EntidadMovil {
 
     /**
      * Avanza hacia la siguiente celda de la ruta. Si una esquina le corta el paso,
-     * primero se centra en su celda y retoma el giro en los ticks siguientes.
+     * primero se centra en su celda y retoma el giro en los ticks siguientes. Si encuentra
+     * un muro nuevo en el camino, descarta la ruta para que su estado calcule otra.
      */
     public void seguirRuta(double velocidad, double dt, MapaLaberinto mapa) {
         while (!rutaActual.isEmpty()) {
             PosicionGrilla siguiente = rutaActual.get(0);
+            if (!mapa.esTransitable(siguiente)) {
+                rutaActual.clear();
+                return;
+            }
             double objetivoX = siguiente.getColumna() + 0.5;
             double objetivoY = siguiente.getFila() + 0.5;
             double dx = objetivoX - getX();

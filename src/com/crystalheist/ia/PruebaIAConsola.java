@@ -91,6 +91,7 @@ public final class PruebaIAConsola {
         probarObjetivoEncerrado(0);
         probarObjetivoEncerrado(3);
         probarObjetivoEnMismaCelda();
+        probarMuroEnRutaDePatrulla();
         probarBuffsEnInstantanea();
     }
 
@@ -226,6 +227,30 @@ public final class PruebaIAConsola {
         }
         verificar(heroe.getHp() < heroe.getHpMaximo() && buscador.getBusquedas() == 0,
                 "en la misma celda se acerca y golpea sin buscar ruta");
+    }
+
+    private static void probarMuroEnRutaDePatrulla() {
+        MotorJuego motor = new MotorJuego();
+        MapaLaberinto mapa = motor.getMapa();
+        Guardia guardia = new Guardia("G", new PosicionGrilla(1, 1), mapa.getPuntosPatrulla(), 1, null);
+
+        // Va por la fila 1 hacia la otra esquina y le cierran el paso en (1,5).
+        guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+        mapa.colocarMuroArtificial(new PosicionGrilla(1, 5));
+
+        int ticksQuieto = 0;
+        int maximoQuieto = 0;
+        Set<PosicionGrilla> visitadas = new HashSet<>();
+        for (int i = 0; i < 600; i++) {
+            double x = guardia.getX();
+            double y = guardia.getY();
+            guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+            ticksQuieto = (x == guardia.getX() && y == guardia.getY()) ? ticksQuieto + 1 : 0;
+            maximoQuieto = Math.max(maximoQuieto, ticksQuieto);
+            visitadas.add(guardia.getCeldaActual());
+        }
+        verificar(visitadas.contains(new PosicionGrilla(1, 4)) && maximoQuieto <= 3 && visitadas.size() >= 15,
+                "con un muro en su ruta de patrulla busca otro camino (" + visitadas.size() + " celdas en 20 s)");
     }
 
     private static void probarBuffsEnInstantanea() throws ExcepcionSalaLlena {
