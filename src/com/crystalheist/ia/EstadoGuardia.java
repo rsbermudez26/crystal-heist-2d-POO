@@ -8,8 +8,7 @@ import com.crystalheist.servidor.nucleo.MotorJuego;
 import java.util.Collection;
 
 /**
- * Interfaz del patron State para el comportamiento autonomo del Guardia IA
- * (Patrullaje vs Persecucion).
+ * Estado del patron State: define como actua el guardia en cada tick.
  */
 public interface EstadoGuardia {
 

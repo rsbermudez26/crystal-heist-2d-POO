@@ -3,7 +3,7 @@ package com.crystalheist.servidor.entidades;
 import com.crystalheist.comun.modelo.Direccion;
 
 /**
- * Proyectil disparado por un heroe (primario o perforante del Tirador).
+ * Disparo de un heroe. El perforante puede romper varios bloques antes de desaparecer.
  */
 public class Proyectil extends Entidad {
 
@@ -15,6 +15,10 @@ public class Proyectil extends Entidad {
     private final int danio;
     private final boolean perforante;
     private int bloquesRestantes;
+
+    public Proyectil() {
+        this("", "", 0.0, 0.0, Direccion.NINGUNA, 0.0, 0, false, 1);
+    }
 
     public Proyectil(
             String id,
@@ -59,6 +63,11 @@ public class Proyectil extends Entidad {
         return bloquesRestantes;
     }
 
+    /**
+     * Avanza en linea recta segun su velocidad.
+     *
+     * @param dt segundos transcurridos.
+     */
     public void actualizar(double dt) {
         if (!estaActiva() || dt <= 0.0) {
             return;
@@ -67,6 +76,9 @@ public class Proyectil extends Entidad {
         setY(getY() + direccion.getDy() * velocidad * dt);
     }
 
+    /**
+     * Cuenta un bloque roto y desactiva el proyectil cuando ya no puede romper mas.
+     */
     public void registrarBloqueDestruido() {
         bloquesRestantes--;
         if (bloquesRestantes <= 0) {

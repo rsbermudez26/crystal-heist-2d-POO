@@ -1,9 +1,7 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Decorador concreto para el Camuflaje.
- * Reduce el brillo del heroe a cero durante unos segundos, volviendolo
- * invisible para los Guardias IA y oculto en la niebla de guerra de los rivales.
+ * Efecto del Camuflaje: apaga el brillo, asi los guardias no detectan al heroe.
  */
 public class DecoradorCamuflaje extends DecoradorEstadisticasHeroe {
 

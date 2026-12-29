@@ -1,4 +1,4 @@
 /**
- * Interfaz grafica 2D en Swing/Java2D, lobby, HUD y niebla de guerra.
+ * Ventanas y dibujo del juego en la pantalla del jugador.
  */
 package com.crystalheist.cliente.interfaz;

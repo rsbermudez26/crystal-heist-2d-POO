@@ -1,8 +1,7 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Decorador concreto para el Supercargador.
- * Reduce a cero el tiempo de recarga de la habilidad especial durante su efecto.
+ * Efecto del Supercargador: elimina la recarga de la habilidad especial.
  */
 public class DecoradorSupercarga extends DecoradorEstadisticasHeroe {
 

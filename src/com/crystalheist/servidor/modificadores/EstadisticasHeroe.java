@@ -1,9 +1,8 @@
 package com.crystalheist.servidor.modificadores;
 
 /**
- * Contrato de estadisticas dinamicas de un heroe.
- * Permite apilar modificadores temporales mediante el patron Decorator
- * sin alterar la clase Heroe (principio Abierto/Cerrado).
+ * Valores de un heroe que pueden cambiar por un tiempo.
+ * Es el componente comun del patron Decorator.
  */
 public interface EstadisticasHeroe {
 
@@ -15,7 +14,15 @@ public interface EstadisticasHeroe {
 
     boolean tieneEscudoActivo();
 
+    /**
+     * Descuenta el tiempo de los modificadores activos.
+     *
+     * @param dt segundos transcurridos.
+     */
     void actualizar(double dt);
 
+    /**
+     * @return las estadisticas sin los modificadores que ya vencieron.
+     */
     EstadisticasHeroe desenvolverExpirados();
 }

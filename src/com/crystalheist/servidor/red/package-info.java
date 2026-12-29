@@ -1,4 +1,4 @@
 /**
- * Servidor TCP multihilo, gestion de sesiones y cola de comandos.
+ * Conexion del servidor con los jugadores.
  */
 package com.crystalheist.servidor.red;

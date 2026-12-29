@@ -1,7 +1,7 @@
 package com.crystalheist.comun.modelo;
 
 /**
- * Estado operativo observable de un Guardia de Seguridad IA.
+ * Lo que esta haciendo un guardia en este momento.
  */
 public enum ModoGuardia {
     PATRULLAJE,

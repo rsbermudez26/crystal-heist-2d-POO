@@ -11,10 +11,27 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Estado de Patrullaje: recorre los puntos del laberinto usando BFS.
- * Si detecta un jugador visible o emitiendo brillo, cambia a EstadoPersecucion.
+ * El guardia recorre sus puntos de patrulla hasta que detecta a un jugador.
  */
 public class EstadoPatrullaje implements EstadoGuardia {
+
+    private static final double TIEMPO_IGNORAR_SEG = 3.0;
+
+    private final String idInalcanzable;
+    private double tiempoIgnorar;
+
+    public EstadoPatrullaje() {
+        this(null);
+    }
+
+    /**
+     * @param idInalcanzable jugador al que no pudo llegar. Lo ignora unos segundos, porque su brillo
+     *                       lo delataria a traves del muro y el guardia no llegaria a patrullar.
+     */
+    public EstadoPatrullaje(String idInalcanzable) {
+        this.idInalcanzable = idInalcanzable;
+        this.tiempoIgnorar = TIEMPO_IGNORAR_SEG;
+    }
 
     @Override
     public ModoGuardia getModo() {
@@ -28,7 +45,9 @@ public class EstadoPatrullaje implements EstadoGuardia {
             Collection<Heroe> heroes,
             MotorJuego motor,
             double dt) {
-        Heroe objetivo = guardia.buscarObjetivoVisible(heroes, 0.0);
+        tiempoIgnorar = Math.max(0.0, tiempoIgnorar - dt);
+        String idIgnorado = tiempoIgnorar > 0.0 ? idInalcanzable : null;
+        Heroe objetivo = guardia.buscarObjetivoVisible(mapa, heroes, 0.0, idIgnorado);
         if (objetivo != null) {
             guardia.setIdObjetivo(objetivo.getId());
             guardia.cambiarEstado(new EstadoPersecucion());

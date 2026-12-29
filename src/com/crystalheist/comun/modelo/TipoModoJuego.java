@@ -1,7 +1,7 @@
 package com.crystalheist.comun.modelo;
 
 /**
- * Modalidades de juego configurables al iniciar la sesion.
+ * Modos de juego disponibles al crear la partida.
  */
 public enum TipoModoJuego {
     EXTRACCION,

@@ -1,4 +1,4 @@
 /**
- * Adaptadores de entrada de teclado (patron Adapter) hacia comandos.
+ * Teclado del jugador y su traduccion a comandos del juego.
  */
 package com.crystalheist.cliente.entrada;

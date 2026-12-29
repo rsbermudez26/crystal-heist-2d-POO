@@ -125,8 +125,21 @@ classDiagram
     }
 
     class FabricaHeroes {
-        <<Factory>>
-        +crearHeroe(String id, String nombre, ClaseHeroe clase, PosicionGrilla inicio) Heroe
+        <<abstract>>
+        +crearHeroe(String id, String nombre, int indice, PosicionGrilla inicio)* Heroe
+        +obtenerFabrica(ClaseHeroe clase)$ FabricaHeroes
+    }
+
+    class FabricaTirador {
+        +crearHeroe(String id, String nombre, int indice, PosicionGrilla inicio) Heroe
+    }
+
+    class FabricaTanque {
+        +crearHeroe(String id, String nombre, int indice, PosicionGrilla inicio) Heroe
+    }
+
+    class FabricaSaboteador {
+        +crearHeroe(String id, String nombre, int indice, PosicionGrilla inicio) Heroe
     }
 
     class FabricaConsumibles {
@@ -145,9 +158,12 @@ classDiagram
     Heroe <|-- Tanque
     Heroe <|-- Saboteador
     FabricaHeroes ..> Heroe : crea
-    FabricaHeroes ..> Tirador
-    FabricaHeroes ..> Tanque
-    FabricaHeroes ..> Saboteador
+    FabricaHeroes <|-- FabricaTirador
+    FabricaHeroes <|-- FabricaTanque
+    FabricaHeroes <|-- FabricaSaboteador
+    FabricaTirador ..> Tirador
+    FabricaTanque ..> Tanque
+    FabricaSaboteador ..> Saboteador
     FabricaConsumibles ..> Consumible : crea
     MapaLaberinto "1" *-- "1..*" TipoCelda : contiene
 ```
@@ -214,9 +230,9 @@ classDiagram
 
     class DecoradorEstadisticasHeroe {
         <<abstract>>
-        #EstadisticasHeroe envuelto
-        #double tiempoRestante
-        +estaExpirado() boolean
+        -EstadisticasHeroe envuelto
+        -double tiempoRestante
+        +haExpirado() boolean
         +desenvolverExpirados() EstadisticasHeroe
     }
 
@@ -378,6 +394,7 @@ classDiagram
 
     class ConfiguracionJuego {
         <<Singleton>>
+        -ConfiguracionJuego instancia$
         -int puertoServidor
         -int jugadoresRequeridos
         -int frecuenciaTicksHz
@@ -386,6 +403,7 @@ classDiagram
 
     class RegistroJuego {
         <<Singleton>>
+        -RegistroJuego instancia$
         -Nivel nivelMinimo
         +obtenerInstancia()$ RegistroJuego
         +info(String origen, String mensaje) void

@@ -1,7 +1,7 @@
 package com.crystalheist.comun.modelo;
 
 /**
- * Consumibles y modificadores aleatorios revelados al destruir bloques.
+ * Objetos que pueden aparecer al romper un bloque.
  */
 public enum TipoConsumible {
     POCION_SALUD("Poción de Salud"),

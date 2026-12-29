@@ -3,7 +3,7 @@ package com.crystalheist.comun.modelo;
 import com.crystalheist.comun.configuracion.ConfiguracionJuego;
 
 /**
- * Clases seleccionables de heroe antes de iniciar la partida.
+ * Clases de heroe que el jugador puede elegir antes de la partida.
  */
 public enum ClaseHeroe {
     TIRADOR("Tirador"),

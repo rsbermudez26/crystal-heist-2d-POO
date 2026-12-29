@@ -4,11 +4,14 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Registrador centralizado de eventos (patron Singleton, thread-safe).
- * Permite depurar el servidor, la red y el cliente con un formato uniforme.
+ * Muestra por consola los mensajes del juego con su hora, nivel y origen.
+ * Es un Singleton para que servidor y cliente usen el mismo formato.
  */
 public final class RegistroJuego {
 
+    /**
+     * Importancia del mensaje, de menor a mayor.
+     */
     public enum Nivel {
         DEPURAR(0),
         INFO(1),
@@ -27,28 +30,32 @@ public final class RegistroJuego {
     }
 
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
-    private volatile Nivel nivelMinimo = Nivel.INFO;
+    private static RegistroJuego instancia;
+
+    private Nivel nivelMinimo;
 
     private RegistroJuego() {
-        // Constructor privado del Singleton.
+        this.nivelMinimo = Nivel.INFO;
     }
 
-    private static final class Contenedor {
-        private static final RegistroJuego INSTANCIA = new RegistroJuego();
+    public static synchronized RegistroJuego obtenerInstancia() {
+        if (instancia == null) {
+            instancia = new RegistroJuego();
+        }
+        return instancia;
     }
 
-    public static RegistroJuego obtenerInstancia() {
-        return Contenedor.INSTANCIA;
+    public synchronized Nivel getNivelMinimo() {
+        return nivelMinimo;
     }
 
-    public void setNivelMinimo(Nivel nivelMinimo) {
+    /**
+     * Oculta los mensajes que esten por debajo del nivel indicado.
+     */
+    public synchronized void setNivelMinimo(Nivel nivelMinimo) {
         if (nivelMinimo != null) {
             this.nivelMinimo = nivelMinimo;
         }
-    }
-
-    public Nivel getNivelMinimo() {
-        return nivelMinimo;
     }
 
     public void depurar(String origen, String mensaje) {
@@ -67,10 +74,20 @@ public final class RegistroJuego {
         registrar(Nivel.ERROR, origen, mensaje);
     }
 
+    /**
+     * @param causa excepcion que provoco el error; puede ser null si no se conoce.
+     */
     public void error(String origen, String mensaje, Throwable causa) {
-        registrar(Nivel.ERROR, origen, mensaje + " -> " + causa.getMessage());
+        if (causa == null) {
+            error(origen, mensaje);
+        } else {
+            registrar(Nivel.ERROR, origen, mensaje + " -> " + causa.getMessage());
+        }
     }
 
+    /**
+     * Imprime el mensaje si alcanza el nivel minimo. Los errores salen por System.err.
+     */
     private synchronized void registrar(Nivel nivel, String origen, String mensaje) {
         if (nivel.getPrioridad() < nivelMinimo.getPrioridad()) {
             return;

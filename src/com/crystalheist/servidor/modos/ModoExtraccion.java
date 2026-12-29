@@ -7,9 +7,8 @@ import com.crystalheist.servidor.entidades.Heroe;
 import java.util.Collection;
 
 /**
- * Modalidad obligatoria: Modo Extraccion (Competitivo).
- * El primer jugador en depositar 10 cristales en su Zona de Escape personal
- * y sostener la ventaja durante la cuenta regresiva final gana la partida.
+ * Modo competitivo: gana quien deposita los cristales de la meta
+ * y mantiene la ventaja durante la cuenta regresiva.
  */
 public class ModoExtraccion implements ModoJuego {
 
@@ -20,11 +19,8 @@ public class ModoExtraccion implements ModoJuego {
     private double tiempoCuentaRegresivaSeg;
 
     public ModoExtraccion() {
-        ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
-        this.metaCristales = cfg.getMetaCristalesExtraccion();
-        this.duracionCuentaRegresivaSeg = cfg.getCuentaRegresivaFinalSeg();
-        this.idLiderCuentaRegresiva = null;
-        this.tiempoCuentaRegresivaSeg = 0.0;
+        this(ConfiguracionJuego.obtenerInstancia().getMetaCristalesExtraccion(),
+                ConfiguracionJuego.obtenerInstancia().getCuentaRegresivaFinalSeg());
     }
 
     public ModoExtraccion(int metaCristales, double duracionCuentaRegresivaSeg) {
@@ -32,6 +28,10 @@ public class ModoExtraccion implements ModoJuego {
         this.duracionCuentaRegresivaSeg = Math.max(0.0, duracionCuentaRegresivaSeg);
         this.idLiderCuentaRegresiva = null;
         this.tiempoCuentaRegresivaSeg = 0.0;
+    }
+
+    public int getMetaCristales() {
+        return metaCristales;
     }
 
     @Override
@@ -47,10 +47,6 @@ public class ModoExtraccion implements ModoJuego {
     @Override
     public double getTiempoCuentaRegresivaSeg() {
         return tiempoCuentaRegresivaSeg;
-    }
-
-    public int getMetaCristales() {
-        return metaCristales;
     }
 
     @Override
@@ -81,8 +77,19 @@ public class ModoExtraccion implements ModoJuego {
         return ResultadoPartida.enProgreso();
     }
 
+    /**
+     * Busca al heroe con mas cristales entre los que llegaron a la meta. Si hay empate,
+     * conserva el liderato quien ya tenia la cuenta regresiva.
+     *
+     * @return el lider, o null si nadie ha llegado.
+     */
     private Heroe buscarLiderMeta(Collection<Heroe> heroes) {
         Heroe lider = null;
+        for (Heroe heroe : heroes) {
+            if (heroe.getId().equals(idLiderCuentaRegresiva) && heroe.getCristalesDepositados() >= metaCristales) {
+                lider = heroe;
+            }
+        }
         for (Heroe heroe : heroes) {
             if (heroe.getCristalesDepositados() < metaCristales) {
                 continue;

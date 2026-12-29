@@ -14,19 +14,18 @@ import java.util.Queue;
 import java.util.Set;
 
 /**
- * Implementacion de busqueda de caminos mediante BFS (Busqueda en Anchura).
- * Garantiza la ruta minima en celdas y se adapta automaticamente cuando se
- * destruyen bloques o el Saboteador coloca muros artificiales.
+ * Busqueda en anchura (BFS): encuentra el camino con menos celdas.
+ * Usa el mapa actual, asi que toma en cuenta bloques rotos y muros nuevos.
  */
 public class BuscadorRutasBFS implements BuscadorRutas {
 
     @Override
     public List<PosicionGrilla> calcularRuta(MapaLaberinto mapa, PosicionGrilla origen, PosicionGrilla destino) {
         if (mapa == null || origen == null || destino == null || origen.equals(destino)) {
-            return Collections.emptyList();
+            return new ArrayList<>();
         }
         if (!mapa.esTransitable(destino)) {
-            return Collections.emptyList();
+            return new ArrayList<>();
         }
 
         Queue<PosicionGrilla> cola = new ArrayDeque<>();
@@ -52,9 +51,10 @@ public class BuscadorRutasBFS implements BuscadorRutas {
         }
 
         if (!encontrado) {
-            return Collections.emptyList();
+            return new ArrayList<>();
         }
 
+        // Se arma la ruta desde el destino hacia atras y luego se invierte.
         List<PosicionGrilla> ruta = new ArrayList<>();
         PosicionGrilla paso = destino;
         while (paso != null && !paso.equals(origen)) {

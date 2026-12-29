@@ -1,4 +1,4 @@
 /**
- * Conexion TCP del cliente y escucha asincrona del estado del servidor.
+ * Conexion del cliente con el servidor.
  */
 package com.crystalheist.cliente.red;

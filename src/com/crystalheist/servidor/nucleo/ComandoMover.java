@@ -4,7 +4,7 @@ import com.crystalheist.comun.excepciones.ExcepcionAccionInvalida;
 import com.crystalheist.comun.modelo.Direccion;
 
 /**
- * Comando que establece la direccion de movimiento actual de un jugador.
+ * Cambia la direccion en la que camina el jugador.
  */
 public class ComandoMover implements ComandoJugador {
 

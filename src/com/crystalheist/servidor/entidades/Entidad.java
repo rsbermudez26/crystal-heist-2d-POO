@@ -3,9 +3,8 @@ package com.crystalheist.servidor.entidades;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 
 /**
- * Clase abstracta raiz para toda entidad ubicada dentro del laberinto.
- * Las coordenadas (x, y) se expresan en unidades de celda (el centro de la celda
- * (fila, columna) se ubica en (columna + 0.5, fila + 0.5)).
+ * Todo objeto ubicado en el laberinto. Las coordenadas se miden en celdas:
+ * el centro de la celda (fila, columna) es (columna + 0.5, fila + 0.5).
  */
 public abstract class Entidad {
 
@@ -55,6 +54,9 @@ public abstract class Entidad {
         this.activa = activa;
     }
 
+    /**
+     * @return la celda donde esta el centro de la entidad.
+     */
     public PosicionGrilla getCeldaActual() {
         return new PosicionGrilla((int) Math.floor(y), (int) Math.floor(x));
     }
@@ -65,6 +67,9 @@ public abstract class Entidad {
         return Math.hypot(dx, dy);
     }
 
+    /**
+     * Dos entidades chocan cuando la distancia entre sus centros no supera la suma de sus radios.
+     */
     public boolean colisionaCon(Entidad otra) {
         if (otra == null || !this.activa || !otra.activa) {
             return false;

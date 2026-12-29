@@ -3,36 +3,34 @@ package com.crystalheist.servidor.fabricas;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.entidades.Heroe;
-import com.crystalheist.servidor.entidades.Saboteador;
-import com.crystalheist.servidor.entidades.Tanque;
-import com.crystalheist.servidor.entidades.Tirador;
 
 /**
- * Fabrica concreta de heroes (patron Factory - Unidad Tematica IX).
- * Desacopla la creacion polimorfica de Tirador, Tanque y Saboteador.
+ * Creadora del patron Factory Method: declara el metodo fabrica
+ * y cada subclase decide que heroe construir.
  */
-public final class FabricaHeroes {
+public abstract class FabricaHeroes {
 
-    private FabricaHeroes() {
-        // Clase utilitaria no instanciable.
-    }
+    /**
+     * Crea el heroe de un jugador en su punto de inicio.
+     *
+     * @param indiceJugador puesto en la sala, de 0 a 2.
+     */
+    public abstract Heroe crearHeroe(String id, String nombreJugador, int indiceJugador, PosicionGrilla puntoInicio);
 
-    public static Heroe crearHeroe(
-            String id,
-            String nombreJugador,
-            int indiceJugador,
-            ClaseHeroe claseHeroe,
-            PosicionGrilla puntoInicio) {
+    /**
+     * @return la fabrica que corresponde a la clase elegida por el jugador.
+     */
+    public static FabricaHeroes obtenerFabrica(ClaseHeroe claseHeroe) {
         if (claseHeroe == null) {
             throw new IllegalArgumentException("La clase de heroe no puede ser nula.");
         }
         switch (claseHeroe) {
             case TIRADOR:
-                return new Tirador(id, nombreJugador, indiceJugador, puntoInicio);
+                return new FabricaTirador();
             case TANQUE:
-                return new Tanque(id, nombreJugador, indiceJugador, puntoInicio);
+                return new FabricaTanque();
             case SABOTEADOR:
-                return new Saboteador(id, nombreJugador, indiceJugador, puntoInicio);
+                return new FabricaSaboteador();
             default:
                 throw new IllegalArgumentException("Clase de heroe no soportada: " + claseHeroe);
         }

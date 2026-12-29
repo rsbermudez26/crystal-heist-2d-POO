@@ -1,4 +1,4 @@
 /**
- * Excepciones personalizadas del dominio, mapa y protocolo Cliente-Servidor.
+ * Excepciones propias del juego.
  */
 package com.crystalheist.comun.excepciones;

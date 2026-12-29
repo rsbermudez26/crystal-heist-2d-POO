@@ -9,7 +9,6 @@ import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.comun.modelo.FaseJuego;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
-import com.crystalheist.comun.modelo.TipoConsumible;
 import com.crystalheist.servidor.entidades.Consumible;
 import com.crystalheist.servidor.entidades.Cristal;
 import com.crystalheist.servidor.entidades.Heroe;
@@ -17,6 +16,8 @@ import com.crystalheist.servidor.entidades.Proyectil;
 import com.crystalheist.servidor.entidades.Trampa;
 import com.crystalheist.servidor.fabricas.FabricaConsumibles;
 import com.crystalheist.servidor.fabricas.FabricaHeroes;
+import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
+import com.crystalheist.servidor.modificadores.EstadisticasHeroe;
 import com.crystalheist.servidor.modos.ModoExtraccion;
 import com.crystalheist.servidor.modos.ModoJuego;
 import com.crystalheist.servidor.modos.ResultadoPartida;
@@ -36,16 +37,16 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Nucleo central de simulacion del servidor.
- * Procesa comandos thread-safe, fisica de cristales, proyectiles, trampas,
- * consumibles, reapariciones, IA externa (DIP) y condicion de victoria.
+ * Simula la partida en el servidor. En cada tick ejecuta los comandos recibidos,
+ * mueve las entidades, resuelve los choques y revisa si alguien gano.
  */
 public class MotorJuego implements AccionesEntorno {
 
     private static final String ORIGEN_LOG = "MotorJuego";
+    private static final double DT_MAXIMO_SEG = 0.05;
+    private static final double ALCANCE_EMBESTIDA = 0.14;
 
     private final MapaLaberinto mapa;
     private final ModoJuego modoJuego;
@@ -60,23 +61,15 @@ public class MotorJuego implements AccionesEntorno {
     private final List<Cristal> cristales;
     private final List<Consumible> consumibles;
     private final BlockingQueue<ComandoJugador> colaComandos;
-    private final AtomicLong generadorIds;
 
     private ControladorGuardias controladorGuardias;
     private AplicadorConsumibles aplicadorConsumibles;
     private FaseJuego fase;
     private ResultadoPartida resultado;
     private long tickActual;
+    private long contadorIds;
     private double temporizadorCristal;
     private List<InstantaneaMundo.InfoGuardia> ultimosGuardias;
-
-    /**
-     * Puerto opcional para aplicar decoradores de consumibles (Integrante B).
-     */
-    @FunctionalInterface
-    public interface AplicadorConsumibles {
-        void aplicar(Heroe heroe, TipoConsumible tipo);
-    }
 
     public MotorJuego() {
         this(MapaLaberinto.crearMapaPorDefecto(), new ModoExtraccion());
@@ -96,21 +89,21 @@ public class MotorJuego implements AccionesEntorno {
         this.cristales = new ArrayList<>();
         this.consumibles = new ArrayList<>();
         this.colaComandos = new LinkedBlockingQueue<>();
-        this.generadorIds = new AtomicLong(1);
 
-        this.controladorGuardias = ControladorGuardias.NINGUNO;
-        this.aplicadorConsumibles = this::aplicarConsumibleBase;
+        this.controladorGuardias = new ControladorSinGuardias();
+        this.aplicadorConsumibles = new AplicadorConsumiblesDecorador();
         this.fase = FaseJuego.SALA_ESPERA;
         this.resultado = ResultadoPartida.enProgreso();
         this.tickActual = 0L;
+        this.contadorIds = 0L;
         this.temporizadorCristal = 0.0;
-        this.ultimosGuardias = Collections.emptyList();
+        this.ultimosGuardias = new ArrayList<>();
     }
 
     public void setControladorGuardias(ControladorGuardias controladorGuardias) {
-        this.controladorGuardias = (controladorGuardias != null)
-                ? controladorGuardias
-                : ControladorGuardias.NINGUNO;
+        if (controladorGuardias != null) {
+            this.controladorGuardias = controladorGuardias;
+        }
     }
 
     public void setAplicadorConsumibles(AplicadorConsumibles aplicadorConsumibles) {
@@ -139,14 +132,35 @@ public class MotorJuego implements AccionesEntorno {
         return heroes.get(idJugador);
     }
 
+    /**
+     * Registra un jugador en la sala y le asigna el primer puesto libre
+     * (spawn y Zona de Escape). La partida arranca al completarse la sala.
+     *
+     * @return el heroe creado para el jugador.
+     * @throws ExcepcionSalaLlena si no hay cupo, la partida ya comenzo o el id ya esta en uso.
+     * @throws IllegalArgumentException si el id o el nombre vienen vacios.
+     */
     public synchronized Heroe registrarJugador(String idJugador, String nombreJugador, ClaseHeroe claseHeroe)
             throws ExcepcionSalaLlena {
+        if (estaVacio(idJugador)) {
+            throw new IllegalArgumentException("El id del jugador no puede estar vacio.");
+        }
+        if (estaVacio(nombreJugador)) {
+            throw new IllegalArgumentException("El nombre del jugador no puede estar vacio.");
+        }
         if (heroes.size() >= cfg.getJugadoresRequeridos()) {
             throw new ExcepcionSalaLlena("La sala ya esta llena (maximo 3 jugadores).");
         }
-        int indice = heroes.size();
+        if (fase != FaseJuego.SALA_ESPERA) {
+            throw new ExcepcionSalaLlena("La partida ya comenzo, no se admiten mas jugadores.");
+        }
+        if (heroes.containsKey(idJugador)) {
+            throw new ExcepcionSalaLlena("El jugador " + idJugador + " ya esta en la sala.");
+        }
+        int indice = buscarPrimerIndiceLibre();
         PosicionGrilla puntoInicio = mapa.getPuntoInicio(indice);
-        Heroe heroe = FabricaHeroes.crearHeroe(idJugador, nombreJugador, indice, claseHeroe, puntoInicio);
+        FabricaHeroes fabrica = FabricaHeroes.obtenerFabrica(claseHeroe);
+        Heroe heroe = fabrica.crearHeroe(idJugador, nombreJugador, indice, puntoInicio);
         heroes.put(idJugador, heroe);
         direccionesMovimiento.put(idJugador, Direccion.NINGUNA);
 
@@ -159,6 +173,9 @@ public class MotorJuego implements AccionesEntorno {
         return heroe;
     }
 
+    /**
+     * Saca a un jugador de la partida y deja en el suelo los cristales que llevaba.
+     */
     public synchronized void removerJugador(String idJugador) {
         Heroe eliminado = heroes.remove(idJugador);
         direccionesMovimiento.remove(idJugador);
@@ -177,6 +194,9 @@ public class MotorJuego implements AccionesEntorno {
         log.info(ORIGEN_LOG, "Partida iniciada en modo " + modoJuego.getTipo());
     }
 
+    /**
+     * Guarda el comando para el proximo tick. Lo pueden llamar varios hilos a la vez.
+     */
     public void encolarComando(ComandoJugador comando) {
         if (comando != null) {
             colaComandos.offer(comando);
@@ -199,6 +219,22 @@ public class MotorJuego implements AccionesEntorno {
     void ejecutarHabilidadEspecial(String idJugador, Direccion direccion) throws ExcepcionAccionInvalida {
         Heroe heroe = exigirHeroe(idJugador);
         heroe.intentarUsarEspecial(this, direccion);
+    }
+
+    private boolean estaVacio(String texto) {
+        return texto == null || texto.trim().isEmpty();
+    }
+
+    private int buscarPrimerIndiceLibre() {
+        boolean[] ocupados = new boolean[cfg.getJugadoresRequeridos()];
+        for (Heroe heroe : heroes.values()) {
+            ocupados[heroe.getIndiceJugador()] = true;
+        }
+        int indice = 0;
+        while (ocupados[indice]) {
+            indice++;
+        }
+        return indice;
     }
 
     private Heroe exigirHeroe(String idJugador) throws ExcepcionAccionInvalida {
@@ -228,6 +264,10 @@ public class MotorJuego implements AccionesEntorno {
         return mapa.colocarMuroArtificial(celda);
     }
 
+    /**
+     * Indica si se puede levantar un muro en la celda sin tapar un punto de inicio,
+     * un objeto del suelo ni dejar atrapado a un heroe o guardia.
+     */
     @Override
     public boolean esCeldaLibreParaConstruir(PosicionGrilla celda) {
         if (celda == null || !mapa.esTransitable(celda)) {
@@ -237,11 +277,20 @@ public class MotorJuego implements AccionesEntorno {
             return false;
         }
         TipoCelda tipo = mapa.getCelda(celda.getFila(), celda.getColumna());
-        return tipo == TipoCelda.PASILLO;
+        return tipo == TipoCelda.PASILLO
+                && !esPuntoInicio(celda)
+                && !hayObjetoEnCelda(celda)
+                && !hayPersonajeEnCelda(celda);
+    }
+
+    @Override
+    public synchronized String siguienteId(String prefijo) {
+        contadorIds++;
+        return prefijo + contadorIds;
     }
 
     /**
-     * Aplica danio desde una fuente externa (por ejemplo, colision con Guardia IA).
+     * Aplica danio que no viene de proyectiles ni trampas, como el golpe de un guardia.
      */
     public synchronized void aplicarDanioExterno(String idJugador, int cantidad) {
         Heroe heroe = heroes.get(idJugador);
@@ -251,19 +300,27 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     /**
-     * Avanza la simulacion un paso discreto dt (en segundos) y genera una instantanea inmutable.
+     * Avanza la partida un paso. Si el servidor se retrasa, el tiempo del paso se recorta
+     * para que nada de un salto brusco; con un tiempo nulo o negativo la partida no avanza.
+     *
+     * @param dt segundos transcurridos desde el tick anterior.
+     * @return el estado resultante, listo para enviarse a los clientes.
      */
     public synchronized InstantaneaMundo avanzarTick(double dt) {
+        if (dt <= 0.0) {
+            return construirInstantanea();
+        }
+        double dtTick = Math.min(dt, DT_MAXIMO_SEG);
         tickActual++;
         procesarColaComandos();
 
         if (fase == FaseJuego.EN_CURSO || fase == FaseJuego.CUENTA_REGRESIVA) {
-            actualizarHeroes(dt);
-            actualizarProyectiles(dt);
-            actualizarTrampas(dt);
-            actualizarNucleoEnergia(dt);
-            ultimosGuardias = controladorGuardias.actualizar(mapa, heroes.values(), this, dt);
-            evaluarCondicionVictoria(dt);
+            actualizarHeroes(dtTick);
+            actualizarProyectiles(dtTick);
+            actualizarTrampas(dtTick);
+            actualizarNucleoEnergia(dtTick);
+            ultimosGuardias = controladorGuardias.actualizar(mapa, heroes.values(), this, dtTick);
+            evaluarCondicionVictoria(dtTick);
         }
 
         return construirInstantanea();
@@ -307,15 +364,43 @@ public class MotorJuego implements AccionesEntorno {
         }
     }
 
+    /**
+     * Adelanta la caja del heroe en la direccion de avance y rompe todo lo destructible que toque,
+     * tambien con las esquinas.
+     */
     private void romperBloquePorEmbestida(Heroe heroe, Direccion dir) {
-        double pruebaX = heroe.getX() + dir.getDx() * (heroe.getRadio() + 0.14);
-        double pruebaY = heroe.getY() + dir.getDy() * (heroe.getRadio() + 0.14);
-        int fila = (int) Math.floor(pruebaY);
-        int col = (int) Math.floor(pruebaX);
-        if (mapa.destruirBloque(fila, col)) {
-            intentarGenerarConsumible(new PosicionGrilla(fila, col));
-            log.depurar(ORIGEN_LOG, heroe.getNombreJugador() + " embistio bloque en (" + fila + "," + col + ")");
+        double r = heroe.getRadio();
+        double cajaX = heroe.getX() + dir.getDx() * ALCANCE_EMBESTIDA;
+        double cajaY = heroe.getY() + dir.getDy() * ALCANCE_EMBESTIDA;
+        int filaMin = (int) Math.floor(cajaY - r);
+        int filaMax = (int) Math.floor(cajaY + r);
+        int colMin = (int) Math.floor(cajaX - r);
+        int colMax = (int) Math.floor(cajaX + r);
+
+        for (int f = filaMin; f <= filaMax; f++) {
+            for (int c = colMin; c <= colMax; c++) {
+                if (destruirCeldaYGenerarBonus(f, c)) {
+                    log.depurar(ORIGEN_LOG, heroe.getNombreJugador() + " embistio bloque en (" + f + "," + c + ")");
+                }
+            }
         }
+    }
+
+    /**
+     * Rompe la celda y, si era un bloque del mapa, puede soltar un consumible.
+     * Los muros del Saboteador no sueltan nada: podria levantarlos y romperlos sin fin.
+     *
+     * @return true si habia algo que romper.
+     */
+    private boolean destruirCeldaYGenerarBonus(int fila, int col) {
+        TipoCelda original = mapa.getCelda(fila, col);
+        if (!mapa.destruirBloque(fila, col)) {
+            return false;
+        }
+        if (original == TipoCelda.BLOQUE_DESTRUCTIBLE) {
+            intentarGenerarConsumible(new PosicionGrilla(fila, col));
+        }
+        return true;
     }
 
     private void recolectarCristales(Heroe heroe) {
@@ -343,13 +428,6 @@ public class MotorJuego implements AccionesEntorno {
         }
     }
 
-    private void aplicarConsumibleBase(Heroe heroe, TipoConsumible tipo) {
-        if (tipo == TipoConsumible.POCION_SALUD) {
-            int curacion = (int) Math.round(heroe.getHpMaximo() * cfg.getFraccionCuracionPocion());
-            heroe.curar(curacion);
-        }
-    }
-
     private void verificarDepositoEnZonaEscape(Heroe heroe) {
         if (heroe.getCristalesLlevados() <= 0) {
             return;
@@ -365,6 +443,10 @@ public class MotorJuego implements AccionesEntorno {
         }
     }
 
+    /**
+     * Mueve los proyectiles en tramos cortos para que los rapidos no atraviesen
+     * una pared entre un tick y otro.
+     */
     private void actualizarProyectiles(double dt) {
         Iterator<Proyectil> it = proyectiles.iterator();
         while (it.hasNext()) {
@@ -394,9 +476,7 @@ public class MotorJuego implements AccionesEntorno {
             return;
         }
         if (celda.esDestructible()) {
-            if (mapa.destruirBloque(fila, col)) {
-                intentarGenerarConsumible(new PosicionGrilla(fila, col));
-            }
+            destruirCeldaYGenerarBonus(fila, col);
             proyectil.registrarBloqueDestruido();
             return;
         }
@@ -452,7 +532,12 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     private void actualizarNucleoEnergia(double dt) {
-        long cristalesNucleo = cristales.stream().filter(Cristal::esDesdeNucleo).count();
+        int cristalesNucleo = 0;
+        for (Cristal cristal : cristales) {
+            if (cristal.esDesdeNucleo()) {
+                cristalesNucleo++;
+            }
+        }
         if (cristalesNucleo >= cfg.getMaximoCristalesActivosNucleo()) {
             return;
         }
@@ -464,16 +549,19 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     private void generarCristalCercaDelNucleo() {
-        List<PosicionGrilla> candidatas = mapa.obtenerCeldasAdyacentesLibres(mapa.getPosicionNucleo());
-        candidatas.removeIf(this::hayCristalEnCelda);
-        PosicionGrilla elegida;
-        if (!candidatas.isEmpty()) {
-            elegida = candidatas.get(aleatorio.nextInt(candidatas.size()));
-        } else {
-            elegida = buscarCeldasLibresCercanas(mapa.getPosicionNucleo(), 1).stream().findFirst().orElse(null);
+        List<PosicionGrilla> candidatas = new ArrayList<>();
+        for (PosicionGrilla vecina : mapa.obtenerCeldasAdyacentesLibres(mapa.getPosicionNucleo())) {
+            if (esCeldaValidaParaCristal(vecina)) {
+                candidatas.add(vecina);
+            }
         }
-        if (elegida != null) {
-            cristales.add(new Cristal("C_" + generadorIds.getAndIncrement(), elegida, true));
+        // Si no queda sitio junto al Nucleo se usa la celda libre mas cercana.
+        if (candidatas.isEmpty()) {
+            candidatas = buscarCeldasLibresCercanas(mapa.getPosicionNucleo(), 1);
+        }
+        if (!candidatas.isEmpty()) {
+            PosicionGrilla elegida = candidatas.get(aleatorio.nextInt(candidatas.size()));
+            cristales.add(new Cristal(siguienteId("C_"), elegida, true));
         }
     }
 
@@ -483,11 +571,16 @@ public class MotorJuego implements AccionesEntorno {
         }
         List<PosicionGrilla> celdas = buscarCeldasLibresCercanas(origen, cantidad);
         for (int i = 0; i < cantidad; i++) {
-            PosicionGrilla celda = celdas.isEmpty() ? origen : celdas.get(i % celdas.size());
-            cristales.add(new Cristal("C_" + generadorIds.getAndIncrement(), celda, false));
+            PosicionGrilla celda = celdas.isEmpty()
+                    ? buscarPasilloMasCercano(origen)
+                    : celdas.get(i % celdas.size());
+            cristales.add(new Cristal(siguienteId("C_"), celda, false));
         }
     }
 
+    /**
+     * Recorre el mapa en anchura desde el origen y junta las primeras celdas donde cabe un cristal.
+     */
     private List<PosicionGrilla> buscarCeldasLibresCercanas(PosicionGrilla origen, int limite) {
         List<PosicionGrilla> resultadoCeldas = new ArrayList<>();
         Queue<PosicionGrilla> cola = new ArrayDeque<>();
@@ -497,7 +590,7 @@ public class MotorJuego implements AccionesEntorno {
 
         while (!cola.isEmpty() && resultadoCeldas.size() < limite) {
             PosicionGrilla actual = cola.poll();
-            if (mapa.esTransitable(actual) && !hayCristalEnCelda(actual)) {
+            if (esCeldaValidaParaCristal(actual)) {
                 resultadoCeldas.add(actual);
             }
             for (PosicionGrilla vecina : mapa.obtenerCeldasAdyacentesLibres(actual)) {
@@ -509,6 +602,32 @@ public class MotorJuego implements AccionesEntorno {
         return resultadoCeldas;
     }
 
+    /**
+     * Ultimo recurso cuando el heroe cae encerrado y no queda sitio a su alcance:
+     * usa el pasillo mas cercano aunque ya tenga cristales o este al otro lado de un muro.
+     */
+    private PosicionGrilla buscarPasilloMasCercano(PosicionGrilla origen) {
+        PosicionGrilla masCercano = origen;
+        int menorDistancia = Integer.MAX_VALUE;
+        for (int f = 0; f < mapa.getFilas(); f++) {
+            for (int c = 0; c < mapa.getColumnas(); c++) {
+                PosicionGrilla celda = new PosicionGrilla(f, c);
+                int distancia = origen.distanciaManhattan(celda);
+                if (mapa.getCelda(f, c) == TipoCelda.PASILLO && distancia < menorDistancia) {
+                    menorDistancia = distancia;
+                    masCercano = celda;
+                }
+            }
+        }
+        return masCercano;
+    }
+
+    // En una Zona de Escape su dueno los depositaria con solo pisarlos, y el Nucleo debe quedar despejado.
+    private boolean esCeldaValidaParaCristal(PosicionGrilla celda) {
+        return mapa.getCelda(celda.getFila(), celda.getColumna()) == TipoCelda.PASILLO
+                && !hayCristalEnCelda(celda);
+    }
+
     private boolean hayCristalEnCelda(PosicionGrilla celda) {
         for (Cristal cristal : cristales) {
             if (cristal.estaActiva() && cristal.getCelda().equals(celda)) {
@@ -518,9 +637,49 @@ public class MotorJuego implements AccionesEntorno {
         return false;
     }
 
+    private boolean hayObjetoEnCelda(PosicionGrilla celda) {
+        for (Consumible consumible : consumibles) {
+            if (consumible.estaActiva() && consumible.getCelda().equals(celda)) {
+                return true;
+            }
+        }
+        return hayCristalEnCelda(celda);
+    }
+
+    private boolean esPuntoInicio(PosicionGrilla celda) {
+        for (int i = 0; i < cfg.getJugadoresRequeridos(); i++) {
+            if (mapa.getPuntoInicio(i).equals(celda)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hayPersonajeEnCelda(PosicionGrilla celda) {
+        for (Heroe heroe : heroes.values()) {
+            if (heroe.estaVivo() && ocupaCelda(heroe.getX(), heroe.getY(), heroe.getRadio(), celda)) {
+                return true;
+            }
+        }
+        for (InstantaneaMundo.InfoGuardia guardia : ultimosGuardias) {
+            if (ocupaCelda(guardia.getX(), guardia.getY(), cfg.getRadioGuardiaCeldas(), celda)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Mismo criterio que EntidadMovil: basta con que el borde toque la celda para quedar atrapado.
+    private boolean ocupaCelda(double x, double y, double radio, PosicionGrilla celda) {
+        return celda.getColumna() >= (int) Math.floor(x - radio)
+                && celda.getColumna() <= (int) Math.floor(x + radio)
+                && celda.getFila() >= (int) Math.floor(y - radio)
+                && celda.getFila() <= (int) Math.floor(y + radio);
+    }
+
     private void intentarGenerarConsumible(PosicionGrilla celda) {
-        if (aleatorio.nextDouble() <= cfg.getProbabilidadConsumible()) {
-            consumibles.add(FabricaConsumibles.crearAleatorio("B_" + generadorIds.getAndIncrement(), celda));
+        if (aleatorio.nextDouble() < cfg.getProbabilidadConsumible()) {
+            consumibles.add(FabricaConsumibles.crearAleatorio(siguienteId("B_"), celda));
         }
     }
 
@@ -539,6 +698,7 @@ public class MotorJuego implements AccionesEntorno {
     public synchronized InstantaneaMundo construirInstantanea() {
         List<InstantaneaMundo.InfoHeroe> infoHeroes = new ArrayList<>();
         for (Heroe h : heroes.values()) {
+            EstadisticasHeroe estadisticas = h.getEstadisticas();
             infoHeroes.add(new InstantaneaMundo.InfoHeroe(
                     h.getId(),
                     h.getNombreJugador(),
@@ -553,9 +713,13 @@ public class MotorJuego implements AccionesEntorno {
                     h.getCristalesDepositados(),
                     h.getRadioBrillo(),
                     h.getEnfriamientoEspecial(),
+                    h.getClaseHeroe().getEnfriamientoEspecialSeg(),
                     h.getTiempoReaparicion(),
                     h.estaVivo(),
-                    h.tieneEscudoActivo()));
+                    h.tieneEscudoActivo(),
+                    estadisticas.getMultiplicadorVelocidad() > 1.0,
+                    estadisticas.getMultiplicadorEnfriamiento() <= 0.0,
+                    estadisticas.getMultiplicadorBrillo() <= 0.0));
         }
 
         List<InstantaneaMundo.InfoCristal> infoCristales = new ArrayList<>();

@@ -4,7 +4,7 @@ import com.crystalheist.comun.excepciones.ExcepcionAccionInvalida;
 import com.crystalheist.comun.modelo.Direccion;
 
 /**
- * Comando que solicita disparar el proyectil primario de un heroe.
+ * Pide el disparo primario del heroe.
  */
 public class ComandoDisparar implements ComandoJugador {
 

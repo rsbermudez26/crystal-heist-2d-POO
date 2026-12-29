@@ -3,13 +3,13 @@ package com.crystalheist.servidor.modificadores;
 import com.crystalheist.comun.configuracion.ConfiguracionJuego;
 import com.crystalheist.comun.modelo.TipoConsumible;
 import com.crystalheist.servidor.entidades.Heroe;
-import com.crystalheist.servidor.nucleo.MotorJuego;
+import com.crystalheist.servidor.nucleo.AplicadorConsumibles;
 
 /**
- * Conecta los 4 consumibles del juego con sus decoradores correspondientes
- * o curacion inmediata (Pocion de Salud).
+ * Aplica cada consumible al heroe: la pocion cura al instante
+ * y los demas lo envuelven con su decorador.
  */
-public class AplicadorConsumiblesDecorador implements MotorJuego.AplicadorConsumibles {
+public class AplicadorConsumiblesDecorador implements AplicadorConsumibles {
 
     @Override
     public void aplicar(Heroe heroe, TipoConsumible tipo) {

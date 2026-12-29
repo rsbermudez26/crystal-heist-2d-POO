@@ -1,7 +1,8 @@
 package com.crystalheist.comun.modelo;
 
 /**
- * Tipos de celda que componen la matriz del laberinto dinamico.
+ * Tipos de celda del laberinto. El codigo es la letra con la que
+ * aparece cada una en la plantilla del mapa.
  */
 public enum TipoCelda {
     PASILLO('.', false, false, -1),
@@ -41,10 +42,28 @@ public enum TipoCelda {
         return indicePropietarioEscape >= 0;
     }
 
+    /**
+     * @return indice del jugador dueno de la zona, o -1 si la celda no es una Zona de Escape.
+     */
     public int getIndicePropietarioEscape() {
         return indicePropietarioEscape;
     }
 
+    /**
+     * @return true si algun tipo de celda usa ese codigo.
+     */
+    public static boolean esCodigoValido(char codigo) {
+        for (TipoCelda tipo : values()) {
+            if (tipo.codigo == codigo) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return el tipo que usa ese codigo, o PASILLO si no lo reconoce.
+     */
     public static TipoCelda desdeCodigo(char codigo) {
         for (TipoCelda tipo : values()) {
             if (tipo.codigo == codigo) {

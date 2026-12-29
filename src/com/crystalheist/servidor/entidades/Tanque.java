@@ -8,8 +8,7 @@ import com.crystalheist.servidor.modificadores.DecoradorEscudo;
 import com.crystalheist.servidor.nucleo.AccionesEntorno;
 
 /**
- * Heroe Tanque: despliega un escudo temporal que absorbe danio entrante
- * y le permite embestir y romper bloques destructibles al contacto.
+ * Su habilidad es un escudo temporal: no recibe danio y rompe los bloques que embiste.
  */
 public class Tanque extends Heroe {
 
