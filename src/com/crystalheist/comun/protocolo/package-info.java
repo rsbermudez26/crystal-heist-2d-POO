@@ -1,4 +1,4 @@
 /**
- * Protocolo de mensajeria TCP y adaptadores de serializacion.
+ * Mensajes que intercambian el cliente y el servidor.
  */
 package com.crystalheist.comun.protocolo;

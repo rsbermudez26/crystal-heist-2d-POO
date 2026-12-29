@@ -1,4 +1,4 @@
 /**
- * Modalidades de juego y condiciones de victoria (Extraccion obligatorio / Supervivencia opcional).
+ * Reglas para ganar segun el modo de juego.
  */
 package com.crystalheist.servidor.modos;

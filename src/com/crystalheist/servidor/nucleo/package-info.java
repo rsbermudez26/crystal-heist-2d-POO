@@ -1,4 +1,4 @@
 /**
- * Motor del juego, mapa, colisiones, Nucleo de Energia y bucle concurrente.
+ * Motor de la partida, mapa y comandos de los jugadores (Command).
  */
 package com.crystalheist.servidor.nucleo;

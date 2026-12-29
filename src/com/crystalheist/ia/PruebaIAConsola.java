@@ -90,6 +90,7 @@ public final class PruebaIAConsola {
         probarVision();
         probarObjetivoEncerrado(0);
         probarObjetivoEncerrado(3);
+        probarIgnoradoNoTapaAOtro();
         probarObjetivoEnMismaCelda();
         probarMuroEnRutaDePatrulla();
         probarBuffsEnInstantanea();
@@ -210,6 +211,34 @@ public final class PruebaIAConsola {
             visitadas.add(guardia.getCeldaActual());
         }
         verificar(visitadas.size() >= 8, caso + "patrulla " + visitadas.size() + " celdas en 10 s");
+    }
+
+    private static void probarIgnoradoNoTapaAOtro() throws ExcepcionSalaLlena {
+        MotorJuego motor = new MotorJuego();
+        MapaLaberinto mapa = motor.getMapa();
+        Guardia guardia = new Guardia("G", new PosicionGrilla(1, 5), mapa.getPuntosPatrulla(), 1, null);
+
+        // A esta encerrado a 2 celdas y lo delata su cristal; B esta a 4, en el mismo pasillo del guardia.
+        Heroe a = motor.registrarJugador("A", "Ana", ClaseHeroe.TIRADOR);
+        a.setX(5.5);
+        a.setY(3.5);
+        a.recogerCristal();
+        mapa.colocarMuroArtificial(new PosicionGrilla(2, 5));
+        mapa.colocarMuroArtificial(new PosicionGrilla(4, 5));
+        Heroe b = motor.registrarJugador("B", "Luis", ClaseHeroe.TANQUE);
+        b.setX(9.5);
+        b.setY(1.5);
+
+        guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+        verificar("A".equals(guardia.getIdObjetivo()), "primero persigue a A, que esta mas cerca");
+        for (int i = 0; i < 15; i++) {
+            guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+        }
+        verificar("B".equals(guardia.getIdObjetivo()), "al no poder llegar a A, detecta y persigue a B");
+        for (int i = 0; i < 60; i++) {
+            guardia.actualizarIA(mapa, motor.getHeroes(), motor, DT);
+        }
+        verificar(b.getHp() < b.getHpMaximo(), "el guardia alcanza a B y lo golpea");
     }
 
     private static void probarObjetivoEnMismaCelda() throws ExcepcionSalaLlena {

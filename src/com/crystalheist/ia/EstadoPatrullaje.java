@@ -46,8 +46,9 @@ public class EstadoPatrullaje implements EstadoGuardia {
             MotorJuego motor,
             double dt) {
         tiempoIgnorar = Math.max(0.0, tiempoIgnorar - dt);
-        Heroe objetivo = guardia.buscarObjetivoVisible(mapa, heroes, 0.0);
-        if (objetivo != null && !estaIgnorado(objetivo)) {
+        String idIgnorado = tiempoIgnorar > 0.0 ? idInalcanzable : null;
+        Heroe objetivo = guardia.buscarObjetivoVisible(mapa, heroes, 0.0, idIgnorado);
+        if (objetivo != null) {
             guardia.setIdObjetivo(objetivo.getId());
             guardia.cambiarEstado(new EstadoPersecucion());
             return;
@@ -64,9 +65,5 @@ public class EstadoPatrullaje implements EstadoGuardia {
 
         double velocidad = ConfiguracionJuego.obtenerInstancia().getVelocidadPatrullajeGuardia();
         guardia.seguirRuta(velocidad, dt, mapa);
-    }
-
-    private boolean estaIgnorado(Heroe heroe) {
-        return tiempoIgnorar > 0.0 && heroe.getId().equals(idInalcanzable);
     }
 }

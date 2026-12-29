@@ -138,9 +138,16 @@ public class MotorJuego implements AccionesEntorno {
      *
      * @return el heroe creado para el jugador.
      * @throws ExcepcionSalaLlena si no hay cupo, la partida ya comenzo o el id ya esta en uso.
+     * @throws IllegalArgumentException si el id o el nombre vienen vacios.
      */
     public synchronized Heroe registrarJugador(String idJugador, String nombreJugador, ClaseHeroe claseHeroe)
             throws ExcepcionSalaLlena {
+        if (estaVacio(idJugador)) {
+            throw new IllegalArgumentException("El id del jugador no puede estar vacio.");
+        }
+        if (estaVacio(nombreJugador)) {
+            throw new IllegalArgumentException("El nombre del jugador no puede estar vacio.");
+        }
         if (heroes.size() >= cfg.getJugadoresRequeridos()) {
             throw new ExcepcionSalaLlena("La sala ya esta llena (maximo 3 jugadores).");
         }
@@ -212,6 +219,10 @@ public class MotorJuego implements AccionesEntorno {
     void ejecutarHabilidadEspecial(String idJugador, Direccion direccion) throws ExcepcionAccionInvalida {
         Heroe heroe = exigirHeroe(idJugador);
         heroe.intentarUsarEspecial(this, direccion);
+    }
+
+    private boolean estaVacio(String texto) {
+        return texto == null || texto.trim().isEmpty();
     }
 
     private int buscarPrimerIndiceLibre() {
@@ -667,7 +678,7 @@ public class MotorJuego implements AccionesEntorno {
     }
 
     private void intentarGenerarConsumible(PosicionGrilla celda) {
-        if (aleatorio.nextDouble() <= cfg.getProbabilidadConsumible()) {
+        if (aleatorio.nextDouble() < cfg.getProbabilidadConsumible()) {
             consumibles.add(FabricaConsumibles.crearAleatorio(siguienteId("B_"), celda));
         }
     }

@@ -1,4 +1,4 @@
 /**
- * Entidades del dominio: heroes polimorficos, proyectiles, trampas y cristales.
+ * Todo lo que aparece en el laberinto: heroes, proyectiles, trampas, cristales y consumibles.
  */
 package com.crystalheist.servidor.entidades;

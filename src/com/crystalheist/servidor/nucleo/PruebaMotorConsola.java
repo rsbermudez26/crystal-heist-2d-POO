@@ -65,6 +65,7 @@ public final class PruebaMotorConsola {
         System.out.println("Motivo: " + snap.getResultado().getMotivo());
 
         probarReingresoEnSala();
+        probarDatosVaciosAlRegistrar();
         probarMurosDelSaboteador();
         probarBonusAlRomper();
         probarLimiteDeVelocidad();
@@ -88,6 +89,25 @@ public final class PruebaMotorConsola {
         // Con un cupo libre en plena partida, lo que debe impedir el ingreso es la fase.
         motor.iniciarPartida();
         verificar(esRechazado(motor, "P4"), "se rechaza el ingreso con la partida iniciada");
+    }
+
+    private static void probarDatosVaciosAlRegistrar() throws ExcepcionSalaLlena {
+        MotorJuego motor = new MotorJuego();
+        verificar(tieneDatosInvalidos(motor, null, "Ana") && tieneDatosInvalidos(motor, "   ", "Ana"),
+                "se rechaza un id nulo o en blanco");
+        verificar(tieneDatosInvalidos(motor, "P1", null) && tieneDatosInvalidos(motor, "P1", ""),
+                "se rechaza un nombre nulo o en blanco");
+        motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
+        verificar(motor.getHeroes().size() == 1, "tras los rechazos P1 entra con normalidad");
+    }
+
+    private static boolean tieneDatosInvalidos(MotorJuego motor, String id, String nombre) throws ExcepcionSalaLlena {
+        try {
+            motor.registrarJugador(id, nombre, ClaseHeroe.TIRADOR);
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
     }
 
     private static void probarMurosDelSaboteador() throws ExcepcionSalaLlena {

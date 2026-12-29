@@ -162,6 +162,16 @@ public class Guardia extends EntidadMovil {
      * @return el heroe detectado, o null si no hay ninguno.
      */
     public Heroe buscarObjetivoVisible(MapaLaberinto mapa, Collection<Heroe> heroes, double margenExtra) {
+        return buscarObjetivoVisible(mapa, heroes, margenExtra, null);
+    }
+
+    /**
+     * Igual que la anterior, pero sin tomar en cuenta a un heroe.
+     *
+     * @param idIgnorado id del heroe que se omite, o null para revisarlos a todos.
+     */
+    public Heroe buscarObjetivoVisible(
+            MapaLaberinto mapa, Collection<Heroe> heroes, double margenExtra, String idIgnorado) {
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
         double rangoBase = cfg.getRangoVisionGuardiaCeldas();
         double brilloBase = cfg.getRadioBrilloBaseCeldas();
@@ -170,7 +180,7 @@ public class Guardia extends EntidadMovil {
         double mejorDistancia = Double.MAX_VALUE;
 
         for (Heroe heroe : heroes) {
-            if (!heroe.estaVivo()) {
+            if (!heroe.estaVivo() || heroe.getId().equals(idIgnorado)) {
                 continue;
             }
             double brillo = heroe.getRadioBrillo();
