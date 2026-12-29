@@ -17,4 +17,9 @@ public interface AccionesEntorno {
     boolean colocarMuroArtificial(PosicionGrilla celda);
 
     boolean esCeldaLibreParaConstruir(PosicionGrilla celda);
+
+    /**
+     * @return el prefijo seguido de un numero que no se repite en toda la partida.
+     */
+    String siguienteId(String prefijo);
 }

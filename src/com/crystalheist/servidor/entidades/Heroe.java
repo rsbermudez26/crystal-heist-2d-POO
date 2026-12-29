@@ -17,6 +17,7 @@ import com.crystalheist.servidor.nucleo.AccionesEntorno;
 public abstract class Heroe extends EntidadMovil {
 
     private static final double RADIO_HEROE = 0.34;
+    private static final double ENFRIAMIENTO_MINIMO_SUPERCARGA_SEG = 0.25;
 
     private final String nombreJugador;
     private final int indiceJugador;
@@ -233,10 +234,9 @@ public abstract class Heroe extends EntidadMovil {
 
         enfriamientoPrimario = Math.max(0.0, enfriamientoPrimario - dt);
         if (estadisticas.getMultiplicadorEnfriamiento() <= 0.0) {
-            enfriamientoEspecial = 0.0;
-        } else {
-            enfriamientoEspecial = Math.max(0.0, enfriamientoEspecial - dt);
+            enfriamientoEspecial = Math.min(enfriamientoEspecial, ENFRIAMIENTO_MINIMO_SUPERCARGA_SEG);
         }
+        enfriamientoEspecial = Math.max(0.0, enfriamientoEspecial - dt);
         return false;
     }
 
@@ -256,7 +256,7 @@ public abstract class Heroe extends EntidadMovil {
         setOrientacion(dir);
 
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
-        String idProyectil = getId() + "_P_" + System.nanoTime();
+        String idProyectil = entorno.siguienteId(getId() + "_P_");
         double origenX = getX() + dir.getDx() * (getRadio() + 0.16);
         double origenY = getY() + dir.getDy() * (getRadio() + 0.16);
         entorno.agregarProyectil(new Proyectil(
@@ -290,8 +290,13 @@ public abstract class Heroe extends EntidadMovil {
 
         ejecutarHabilidadEspecial(entorno, dir);
 
-        double baseCd = claseHeroe.getEnfriamientoEspecialSeg();
-        enfriamientoEspecial = baseCd * estadisticas.getMultiplicadorEnfriamiento();
+        double multiplicador = estadisticas.getMultiplicadorEnfriamiento();
+        if (multiplicador <= 0.0) {
+            // Ni con Supercargador se puede usar en cada tick: llenaria el mapa de disparos o trampas.
+            enfriamientoEspecial = ENFRIAMIENTO_MINIMO_SUPERCARGA_SEG;
+        } else {
+            enfriamientoEspecial = claseHeroe.getEnfriamientoEspecialSeg() * multiplicador;
+        }
     }
 
     /**

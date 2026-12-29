@@ -1,6 +1,7 @@
 package com.crystalheist.servidor.entidades;
 
 import com.crystalheist.comun.modelo.Direccion;
+import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.nucleo.MapaLaberinto;
 
 /**
@@ -9,6 +10,7 @@ import com.crystalheist.servidor.nucleo.MapaLaberinto;
 public abstract class EntidadMovil extends Entidad {
 
     private static final double DISTANCIA_MAXIMA_SUBPASO = 0.20;
+    private static final double TOLERANCIA_GIRO = 0.35;
 
     private final double velocidadBase;
     private Direccion orientacion;
@@ -35,7 +37,8 @@ public abstract class EntidadMovil extends Entidad {
 
     /**
      * Desplaza la entidad en la direccion indicada hasta donde el mapa lo permita.
-     * Los recorridos largos se hacen por tramos para no saltar por encima de un muro.
+     * Los recorridos largos se hacen por tramos para no saltar por encima de un muro. Si al girar
+     * una esquina le corta el paso por poco, se acomoda hacia el centro del pasillo.
      *
      * @return true si logro avanzar aunque sea un tramo, false si no habia movimiento o un muro lo impidio.
      */
@@ -55,14 +58,44 @@ public abstract class EntidadMovil extends Entidad {
         for (int i = 0; i < subpasos; i++) {
             double nuevoX = getX() + pasoX;
             double nuevoY = getY() + pasoY;
-            if (!posicionValida(nuevoX, nuevoY, mapa)) {
+            if (posicionValida(nuevoX, nuevoY, mapa)) {
+                setX(nuevoX);
+                setY(nuevoY);
+            } else if (!acomodarEnPasillo(direccion, velocidadEfectiva * subDt, mapa)) {
                 return avanzo;
             }
-            setX(nuevoX);
-            setY(nuevoY);
             avanzo = true;
         }
         return avanzo;
+    }
+
+    /**
+     * Desliza la entidad hacia el centro de su celda, de lado respecto a la direccion pedida.
+     * Solo ayuda si la celda de enfrente esta libre y el desvio es pequeno.
+     *
+     * @return true si se movio.
+     */
+    private boolean acomodarEnPasillo(Direccion direccion, double paso, MapaLaberinto mapa) {
+        PosicionGrilla celda = getCeldaActual();
+        if (!mapa.esTransitable(celda.desplazar(direccion))) {
+            return false;
+        }
+        boolean avanceVertical = direccion.getDx() == 0;
+        double desvio = avanceVertical
+                ? celda.getColumna() + 0.5 - getX()
+                : celda.getFila() + 0.5 - getY();
+        if (desvio == 0.0 || Math.abs(desvio) > TOLERANCIA_GIRO) {
+            return false;
+        }
+        double ajuste = Math.signum(desvio) * Math.min(paso, Math.abs(desvio));
+        double nuevoX = avanceVertical ? getX() + ajuste : getX();
+        double nuevoY = avanceVertical ? getY() : getY() + ajuste;
+        if (!posicionValida(nuevoX, nuevoY, mapa)) {
+            return false;
+        }
+        setX(nuevoX);
+        setY(nuevoY);
+        return true;
     }
 
     /**

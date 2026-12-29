@@ -46,7 +46,9 @@ public class MapaLaberinto {
     /**
      * Arma el mapa a partir de una plantilla de texto, con una letra por celda.
      *
-     * @throws ExcepcionMapaInvalido si las filas no miden lo mismo o falta el Nucleo o una Zona de Escape.
+     * @throws ExcepcionMapaInvalido si la plantilla tiene letras desconocidas, filas desiguales, el borde
+     *                               abierto, un punto de inicio tapado, o si falta o se repite el Nucleo
+     *                               o una Zona de Escape.
      */
     public MapaLaberinto(String[] plantilla) throws ExcepcionMapaInvalido {
         if (plantilla == null || plantilla.length == 0 || plantilla[0] == null || plantilla[0].isEmpty()) {
@@ -66,12 +68,22 @@ public class MapaLaberinto {
                 throw new ExcepcionMapaInvalido("Todas las filas del mapa deben tener igual longitud. Fila: " + f);
             }
             for (int c = 0; c < columnas; c++) {
-                TipoCelda tipo = TipoCelda.desdeCodigo(linea.charAt(c));
+                char codigo = linea.charAt(c);
+                if (!TipoCelda.esCodigoValido(codigo)) {
+                    throw new ExcepcionMapaInvalido("Caracter desconocido '" + codigo + "' en (" + f + "," + c + ").");
+                }
+                TipoCelda tipo = TipoCelda.desdeCodigo(codigo);
                 celdas[f][c] = tipo;
                 if (tipo == TipoCelda.NUCLEO_ENERGIA) {
+                    if (nucleoEncontrado != null) {
+                        throw new ExcepcionMapaInvalido("El mapa solo puede tener un Nucleo de Energia (C).");
+                    }
                     nucleoEncontrado = new PosicionGrilla(f, c);
                 } else if (tipo.esZonaEscape()) {
                     int idx = tipo.getIndicePropietarioEscape();
+                    if (zonasEscape[idx] != null) {
+                        throw new ExcepcionMapaInvalido("La Zona de Escape #" + (idx + 1) + " esta repetida.");
+                    }
                     zonasEscape[idx] = new PosicionGrilla(f, c);
                 }
             }
@@ -83,6 +95,7 @@ public class MapaLaberinto {
         this.puntosInicio[0] = new PosicionGrilla(zonasEscape[0].getFila() + 1, zonasEscape[0].getColumna());
         this.puntosInicio[1] = new PosicionGrilla(zonasEscape[1].getFila(), zonasEscape[1].getColumna() + 1);
         this.puntosInicio[2] = new PosicionGrilla(zonasEscape[2].getFila(), zonasEscape[2].getColumna() - 1);
+        validarPuntosInicio();
 
         this.puntosPatrulla = construirPuntosPatrulla();
     }
@@ -133,7 +146,8 @@ public class MapaLaberinto {
     }
 
     /**
-     * Comprueba que el mapa tenga el tamano minimo, un Nucleo y las tres Zonas de Escape.
+     * Comprueba que el mapa tenga el tamano minimo, un Nucleo, las tres Zonas de Escape
+     * y el borde cerrado con muros.
      */
     public void validar() throws ExcepcionMapaInvalido {
         if (filas < 7 || columnas < 7) {
@@ -145,6 +159,28 @@ public class MapaLaberinto {
         for (int i = 0; i < zonasEscape.length; i++) {
             if (zonasEscape[i] == null) {
                 throw new ExcepcionMapaInvalido("Falta la Zona de Escape #" + (i + 1) + ".");
+            }
+        }
+        validarBorde();
+    }
+
+    private void validarBorde() throws ExcepcionMapaInvalido {
+        for (int f = 0; f < filas; f++) {
+            for (int c = 0; c < columnas; c++) {
+                boolean esBorde = f == 0 || f == filas - 1 || c == 0 || c == columnas - 1;
+                if (esBorde && celdas[f][c] != TipoCelda.MURO_INDESTRUCTIBLE) {
+                    throw new ExcepcionMapaInvalido("El borde del mapa debe ser de muros (#). Revisa (" + f + "," + c + ").");
+                }
+            }
+        }
+    }
+
+    private void validarPuntosInicio() throws ExcepcionMapaInvalido {
+        for (int i = 0; i < puntosInicio.length; i++) {
+            // esTransitable tambien descarta las posiciones fuera del mapa.
+            if (!esTransitable(puntosInicio[i])) {
+                throw new ExcepcionMapaInvalido(
+                        "El punto de inicio #" + (i + 1) + " esta bloqueado en " + puntosInicio[i] + ".");
             }
         }
     }

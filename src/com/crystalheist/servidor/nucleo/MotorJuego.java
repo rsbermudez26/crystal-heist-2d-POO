@@ -17,6 +17,7 @@ import com.crystalheist.servidor.entidades.Trampa;
 import com.crystalheist.servidor.fabricas.FabricaConsumibles;
 import com.crystalheist.servidor.fabricas.FabricaHeroes;
 import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
+import com.crystalheist.servidor.modificadores.EstadisticasHeroe;
 import com.crystalheist.servidor.modos.ModoExtraccion;
 import com.crystalheist.servidor.modos.ModoJuego;
 import com.crystalheist.servidor.modos.ResultadoPartida;
@@ -269,6 +270,12 @@ public class MotorJuego implements AccionesEntorno {
                 && !esPuntoInicio(celda)
                 && !hayObjetoEnCelda(celda)
                 && !hayPersonajeEnCelda(celda);
+    }
+
+    @Override
+    public synchronized String siguienteId(String prefijo) {
+        contadorIds++;
+        return prefijo + contadorIds;
     }
 
     /**
@@ -533,7 +540,7 @@ public class MotorJuego implements AccionesEntorno {
     private void generarCristalCercaDelNucleo() {
         List<PosicionGrilla> candidatas = new ArrayList<>();
         for (PosicionGrilla vecina : mapa.obtenerCeldasAdyacentesLibres(mapa.getPosicionNucleo())) {
-            if (!hayCristalEnCelda(vecina)) {
+            if (esCeldaValidaParaCristal(vecina)) {
                 candidatas.add(vecina);
             }
         }
@@ -543,13 +550,8 @@ public class MotorJuego implements AccionesEntorno {
         }
         if (!candidatas.isEmpty()) {
             PosicionGrilla elegida = candidatas.get(aleatorio.nextInt(candidatas.size()));
-            cristales.add(new Cristal(generarId("C_"), elegida, true));
+            cristales.add(new Cristal(siguienteId("C_"), elegida, true));
         }
-    }
-
-    private String generarId(String prefijo) {
-        contadorIds++;
-        return prefijo + contadorIds;
     }
 
     private void derramarCristalesEnMapa(PosicionGrilla origen, int cantidad) {
@@ -558,13 +560,15 @@ public class MotorJuego implements AccionesEntorno {
         }
         List<PosicionGrilla> celdas = buscarCeldasLibresCercanas(origen, cantidad);
         for (int i = 0; i < cantidad; i++) {
-            PosicionGrilla celda = celdas.isEmpty() ? origen : celdas.get(i % celdas.size());
-            cristales.add(new Cristal(generarId("C_"), celda, false));
+            PosicionGrilla celda = celdas.isEmpty()
+                    ? buscarPasilloMasCercano(origen)
+                    : celdas.get(i % celdas.size());
+            cristales.add(new Cristal(siguienteId("C_"), celda, false));
         }
     }
 
     /**
-     * Recorre el mapa en anchura desde el origen y junta las primeras celdas sin cristales.
+     * Recorre el mapa en anchura desde el origen y junta las primeras celdas donde cabe un cristal.
      */
     private List<PosicionGrilla> buscarCeldasLibresCercanas(PosicionGrilla origen, int limite) {
         List<PosicionGrilla> resultadoCeldas = new ArrayList<>();
@@ -575,7 +579,7 @@ public class MotorJuego implements AccionesEntorno {
 
         while (!cola.isEmpty() && resultadoCeldas.size() < limite) {
             PosicionGrilla actual = cola.poll();
-            if (mapa.esTransitable(actual) && !hayCristalEnCelda(actual)) {
+            if (esCeldaValidaParaCristal(actual)) {
                 resultadoCeldas.add(actual);
             }
             for (PosicionGrilla vecina : mapa.obtenerCeldasAdyacentesLibres(actual)) {
@@ -585,6 +589,32 @@ public class MotorJuego implements AccionesEntorno {
             }
         }
         return resultadoCeldas;
+    }
+
+    /**
+     * Ultimo recurso cuando el heroe cae encerrado y no queda sitio a su alcance:
+     * usa el pasillo mas cercano aunque ya tenga cristales o este al otro lado de un muro.
+     */
+    private PosicionGrilla buscarPasilloMasCercano(PosicionGrilla origen) {
+        PosicionGrilla masCercano = origen;
+        int menorDistancia = Integer.MAX_VALUE;
+        for (int f = 0; f < mapa.getFilas(); f++) {
+            for (int c = 0; c < mapa.getColumnas(); c++) {
+                PosicionGrilla celda = new PosicionGrilla(f, c);
+                int distancia = origen.distanciaManhattan(celda);
+                if (mapa.getCelda(f, c) == TipoCelda.PASILLO && distancia < menorDistancia) {
+                    menorDistancia = distancia;
+                    masCercano = celda;
+                }
+            }
+        }
+        return masCercano;
+    }
+
+    // En una Zona de Escape su dueno los depositaria con solo pisarlos, y el Nucleo debe quedar despejado.
+    private boolean esCeldaValidaParaCristal(PosicionGrilla celda) {
+        return mapa.getCelda(celda.getFila(), celda.getColumna()) == TipoCelda.PASILLO
+                && !hayCristalEnCelda(celda);
     }
 
     private boolean hayCristalEnCelda(PosicionGrilla celda) {
@@ -638,7 +668,7 @@ public class MotorJuego implements AccionesEntorno {
 
     private void intentarGenerarConsumible(PosicionGrilla celda) {
         if (aleatorio.nextDouble() <= cfg.getProbabilidadConsumible()) {
-            consumibles.add(FabricaConsumibles.crearAleatorio(generarId("B_"), celda));
+            consumibles.add(FabricaConsumibles.crearAleatorio(siguienteId("B_"), celda));
         }
     }
 
@@ -657,6 +687,7 @@ public class MotorJuego implements AccionesEntorno {
     public synchronized InstantaneaMundo construirInstantanea() {
         List<InstantaneaMundo.InfoHeroe> infoHeroes = new ArrayList<>();
         for (Heroe h : heroes.values()) {
+            EstadisticasHeroe estadisticas = h.getEstadisticas();
             infoHeroes.add(new InstantaneaMundo.InfoHeroe(
                     h.getId(),
                     h.getNombreJugador(),
@@ -671,9 +702,13 @@ public class MotorJuego implements AccionesEntorno {
                     h.getCristalesDepositados(),
                     h.getRadioBrillo(),
                     h.getEnfriamientoEspecial(),
+                    h.getClaseHeroe().getEnfriamientoEspecialSeg(),
                     h.getTiempoReaparicion(),
                     h.estaVivo(),
-                    h.tieneEscudoActivo()));
+                    h.tieneEscudoActivo(),
+                    estadisticas.getMultiplicadorVelocidad() > 1.0,
+                    estadisticas.getMultiplicadorEnfriamiento() <= 0.0,
+                    estadisticas.getMultiplicadorBrillo() <= 0.0));
         }
 
         List<InstantaneaMundo.InfoCristal> infoCristales = new ArrayList<>();

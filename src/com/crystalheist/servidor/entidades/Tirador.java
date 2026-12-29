@@ -20,7 +20,7 @@ public class Tirador extends Heroe {
     @Override
     protected void ejecutarHabilidadEspecial(AccionesEntorno entorno, Direccion direccion) {
         ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
-        String idProyectil = getId() + "_SP_" + System.nanoTime();
+        String idProyectil = entorno.siguienteId(getId() + "_SP_");
         double origenX = getX() + direccion.getDx() * (getRadio() + 0.18);
         double origenY = getY() + direccion.getDy() * (getRadio() + 0.18);
         entorno.agregarProyectil(new Proyectil(

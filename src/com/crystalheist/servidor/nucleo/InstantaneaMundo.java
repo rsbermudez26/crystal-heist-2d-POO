@@ -144,9 +144,13 @@ public final class InstantaneaMundo {
         private final int cristalesDepositados;
         private final double radioBrillo;
         private final double enfriamientoEspecial;
+        private final double enfriamientoEspecialMaximo;
         private final double tiempoReaparicion;
         private final boolean vivo;
         private final boolean escudoActivo;
+        private final boolean velocidadAumentada;
+        private final boolean supercargaActiva;
+        private final boolean camuflajeActivo;
 
         public InfoHeroe(
                 String id,
@@ -162,9 +166,13 @@ public final class InstantaneaMundo {
                 int cristalesDepositados,
                 double radioBrillo,
                 double enfriamientoEspecial,
+                double enfriamientoEspecialMaximo,
                 double tiempoReaparicion,
                 boolean vivo,
-                boolean escudoActivo) {
+                boolean escudoActivo,
+                boolean velocidadAumentada,
+                boolean supercargaActiva,
+                boolean camuflajeActivo) {
             this.id = id;
             this.nombre = nombre;
             this.indiceJugador = indiceJugador;
@@ -178,9 +186,13 @@ public final class InstantaneaMundo {
             this.cristalesDepositados = cristalesDepositados;
             this.radioBrillo = radioBrillo;
             this.enfriamientoEspecial = enfriamientoEspecial;
+            this.enfriamientoEspecialMaximo = enfriamientoEspecialMaximo;
             this.tiempoReaparicion = tiempoReaparicion;
             this.vivo = vivo;
             this.escudoActivo = escudoActivo;
+            this.velocidadAumentada = velocidadAumentada;
+            this.supercargaActiva = supercargaActiva;
+            this.camuflajeActivo = camuflajeActivo;
         }
 
         public String getId() {
@@ -235,6 +247,13 @@ public final class InstantaneaMundo {
             return enfriamientoEspecial;
         }
 
+        /**
+         * @return recarga completa de su clase, para dibujar la barra en proporcion.
+         */
+        public double getEnfriamientoEspecialMaximo() {
+            return enfriamientoEspecialMaximo;
+        }
+
         public double getTiempoReaparicion() {
             return tiempoReaparicion;
         }
@@ -245,6 +264,18 @@ public final class InstantaneaMundo {
 
         public boolean tieneEscudoActivo() {
             return escudoActivo;
+        }
+
+        public boolean tieneVelocidadAumentada() {
+            return velocidadAumentada;
+        }
+
+        public boolean tieneSupercargaActiva() {
+            return supercargaActiva;
+        }
+
+        public boolean tieneCamuflajeActivo() {
+            return camuflajeActivo;
         }
     }
 

@@ -74,8 +74,15 @@ public final class RegistroJuego {
         registrar(Nivel.ERROR, origen, mensaje);
     }
 
+    /**
+     * @param causa excepcion que provoco el error; puede ser null si no se conoce.
+     */
     public void error(String origen, String mensaje, Throwable causa) {
-        registrar(Nivel.ERROR, origen, mensaje + " -> " + causa.getMessage());
+        if (causa == null) {
+            error(origen, mensaje);
+        } else {
+            registrar(Nivel.ERROR, origen, mensaje + " -> " + causa.getMessage());
+        }
     }
 
     /**

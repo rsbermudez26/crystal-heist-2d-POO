@@ -13,8 +13,8 @@ import com.crystalheist.servidor.modos.ModoExtraccion;
 
 /**
  * Prueba por consola de una partida completa en Modo Extraccion, el ingreso
- * a la sala, los muros del Saboteador, el limite de velocidad, la embestida del Tanque
- * y el empate durante la cuenta regresiva.
+ * a la sala, los muros del Saboteador, el limite de velocidad, la embestida del Tanque,
+ * el empate durante la cuenta regresiva, el lugar de los cristales y el giro en pasillos.
  */
 public final class PruebaMotorConsola {
 
@@ -70,6 +70,8 @@ public final class PruebaMotorConsola {
         probarLimiteDeVelocidad();
         probarEmbestidaDescentrada();
         probarEmpateEnExtraccion();
+        probarLugarDeLosCristales();
+        probarGiroEnPasillo();
     }
 
     private static void probarReingresoEnSala() throws ExcepcionSalaLlena {
@@ -208,7 +210,7 @@ public final class PruebaMotorConsola {
         // El centro del Tanque baja por el pasillo (6,10), pero su esquina izquierda toca el bloque (6,9).
         MotorJuego motor = crearPartida();
         Heroe tanque = motor.getHeroe("P2");
-        ubicar(tanque, 10.25, 5.5);
+        ubicar(tanque, 10.1, 5.5); // Demasiado desviado para que el giro asistido lo acomode.
         motor.encolarComando(new ComandoMover("P2", Direccion.ABAJO));
         avanzar(motor, 15);
         verificar(tanque.getY() < 6.0 && motor.getMapa().getCelda(6, 9) == TipoCelda.BLOQUE_DESTRUCTIBLE,
@@ -254,6 +256,70 @@ public final class PruebaMotorConsola {
             heroe.recogerCristal();
         }
         heroe.depositarCristales();
+    }
+
+    private static void probarLugarDeLosCristales() throws ExcepcionSalaLlena {
+        MotorJuego motor = crearPartida();
+        for (int i = 0; i < 1800; i++) {
+            motor.avanzarTick(0.05);
+        }
+        verificar(contarCristalesEnPasillo(motor) == 14, "el Nucleo genera sus 14 cristales solo en pasillos");
+
+        double[][] lugares = {{10.5, 1.5}, {1.5, 7.5}, {19.5, 7.5}, {10.5, 7.5}};
+        String[] nombres = {"la Zona 1", "la Zona 2", "la Zona 3", "el Nucleo"};
+        for (int i = 0; i < lugares.length; i++) {
+            motor = crearPartida();
+            derramarEn(motor, lugares[i][0], lugares[i][1]);
+            verificar(contarCristalesEnPasillo(motor) == 8, "los cristales derramados en " + nombres[i] + " caen en pasillos");
+        }
+
+        motor = crearPartida();
+        PosicionGrilla nucleo = motor.getMapa().getPosicionNucleo();
+        for (Direccion dir : Direccion.values()) {
+            PosicionGrilla vecina = nucleo.desplazar(dir);
+            if (!vecina.equals(nucleo)) {
+                motor.getMapa().setCelda(vecina.getFila(), vecina.getColumna(), TipoCelda.MURO_ARTIFICIAL);
+            }
+        }
+        int antes = contarCristalesEnPasillo(motor);
+        derramarEn(motor, 10.5, 7.5);
+        verificar(contarCristalesEnPasillo(motor) == antes + 6, "encerrado en el Nucleo, tampoco caen encima de el");
+    }
+
+    private static void derramarEn(MotorJuego motor, double x, double y) {
+        Heroe heroe = motor.getHeroe("P1");
+        ubicar(heroe, x, y);
+        for (int i = 0; i < 6; i++) {
+            heroe.recogerCristal();
+        }
+        motor.aplicarDanioExterno("P1", heroe.getHpMaximo());
+    }
+
+    private static int contarCristalesEnPasillo(MotorJuego motor) {
+        int cantidad = 0;
+        for (InstantaneaMundo.InfoCristal cristal : motor.construirInstantanea().getCristales()) {
+            if (motor.getMapa().getCelda((int) cristal.getY(), (int) cristal.getX()) == TipoCelda.PASILLO) {
+                cantidad++;
+            }
+        }
+        return cantidad;
+    }
+
+    private static void probarGiroEnPasillo() throws ExcepcionSalaLlena {
+        // El heroe va por la fila 1 y baja por el pasillo de la columna 5, con muros # a los lados.
+        verificar(bajarDesde(5.25).getY() > 2.5, "gira aunque venga 0.25 celdas a la izquierda");
+        verificar(bajarDesde(5.75).getY() > 2.5, "gira aunque venga 0.25 celdas a la derecha");
+        verificar(bajarDesde(5.1).getY() < 2.0, "con un desvio de 0.40 no se acomoda solo");
+        verificar(bajarDesde(7.25).getX() == 7.25, "frente a un muro cerrado no se desliza");
+    }
+
+    private static Heroe bajarDesde(double x) throws ExcepcionSalaLlena {
+        MotorJuego motor = crearPartida();
+        Heroe heroe = motor.getHeroe("P1");
+        ubicar(heroe, x, 1.5);
+        motor.encolarComando(new ComandoMover("P1", Direccion.ABAJO));
+        avanzar(motor, 15);
+        return heroe;
     }
 
     private static void avanzar(MotorJuego motor, int ticks) {

@@ -50,6 +50,18 @@ public enum TipoCelda {
     }
 
     /**
+     * @return true si algun tipo de celda usa ese codigo.
+     */
+    public static boolean esCodigoValido(char codigo) {
+        for (TipoCelda tipo : values()) {
+            if (tipo.codigo == codigo) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * @return el tipo que usa ese codigo, o PASILLO si no lo reconoce.
      */
     public static TipoCelda desdeCodigo(char codigo) {

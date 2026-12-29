@@ -91,6 +91,7 @@ public final class PruebaIAConsola {
         probarObjetivoEncerrado(0);
         probarObjetivoEncerrado(3);
         probarObjetivoEnMismaCelda();
+        probarBuffsEnInstantanea();
     }
 
     /**
@@ -225,6 +226,35 @@ public final class PruebaIAConsola {
         }
         verificar(heroe.getHp() < heroe.getHpMaximo() && buscador.getBusquedas() == 0,
                 "en la misma celda se acerca y golpea sin buscar ruta");
+    }
+
+    private static void probarBuffsEnInstantanea() throws ExcepcionSalaLlena {
+        MotorJuego motor = new MotorJuego();
+        Heroe heroe = motor.registrarJugador("P1", "Ana", ClaseHeroe.TIRADOR);
+        InstantaneaMundo.InfoHeroe info = motor.construirInstantanea().getHeroes().get(0);
+        verificar(!info.tieneVelocidadAumentada() && !info.tieneSupercargaActiva() && !info.tieneCamuflajeActivo()
+                && info.getEnfriamientoEspecialMaximo() == 5.0,
+                "la instantanea trae la recarga maxima y ningun efecto al inicio");
+
+        AplicadorConsumiblesDecorador aplicador = new AplicadorConsumiblesDecorador();
+        aplicador.aplicar(heroe, TipoConsumible.PROPULSOR_VELOCIDAD);
+        info = motor.construirInstantanea().getHeroes().get(0);
+        verificar(info.tieneVelocidadAumentada() && !info.tieneSupercargaActiva() && !info.tieneCamuflajeActivo(),
+                "con el Propulsor solo marca la velocidad");
+
+        aplicador.aplicar(heroe, TipoConsumible.SUPERCARGADOR);
+        info = motor.construirInstantanea().getHeroes().get(0);
+        verificar(info.tieneSupercargaActiva() && !info.tieneCamuflajeActivo(), "con el Supercargador marca la supercarga");
+
+        aplicador.aplicar(heroe, TipoConsumible.CAMUFLAJE);
+        info = motor.construirInstantanea().getHeroes().get(0);
+        verificar(info.tieneVelocidadAumentada() && info.tieneSupercargaActiva() && info.tieneCamuflajeActivo(),
+                "con los tres consumibles marca los tres efectos");
+
+        heroe.actualizarTemporizadores(10.0);
+        info = motor.construirInstantanea().getHeroes().get(0);
+        verificar(!info.tieneVelocidadAumentada() && !info.tieneSupercargaActiva() && !info.tieneCamuflajeActivo(),
+                "al vencer los efectos se apagan los indicadores");
     }
 
     private static void verificar(boolean condicion, String descripcion) {

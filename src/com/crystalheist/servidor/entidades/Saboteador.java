@@ -25,7 +25,7 @@ public class Saboteador extends Heroe {
             entorno.colocarMuroArtificial(destino);
         } else {
             ConfiguracionJuego cfg = ConfiguracionJuego.obtenerInstancia();
-            String idTrampa = getId() + "_TR_" + System.nanoTime();
+            String idTrampa = entorno.siguienteId(getId() + "_TR_");
             entorno.agregarTrampa(new Trampa(
                     idTrampa,
                     getId(),
