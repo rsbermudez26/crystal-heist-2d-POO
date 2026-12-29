@@ -1,4 +1,4 @@
-package com.crystalheist.servidor.modos;
+package com.crystalheist.comun.modelo;
 
 /**
  * Indica si la partida sigue o termino y, en ese caso, quien gano y por que.

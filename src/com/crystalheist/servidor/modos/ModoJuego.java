@@ -1,5 +1,6 @@
 package com.crystalheist.servidor.modos;
 
+import com.crystalheist.comun.modelo.ResultadoPartida;
 import com.crystalheist.comun.modelo.TipoModoJuego;
 import com.crystalheist.servidor.entidades.Heroe;
 

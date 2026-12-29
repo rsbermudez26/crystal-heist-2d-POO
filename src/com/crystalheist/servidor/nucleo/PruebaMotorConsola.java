@@ -3,6 +3,7 @@ package com.crystalheist.servidor.nucleo;
 import com.crystalheist.comun.excepciones.ExcepcionSalaLlena;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
+import com.crystalheist.comun.modelo.InstantaneaMundo;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
 import com.crystalheist.servidor.entidades.Heroe;

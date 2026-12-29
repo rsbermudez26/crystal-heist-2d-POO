@@ -7,7 +7,9 @@ import com.crystalheist.comun.excepciones.ExcepcionSalaLlena;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
 import com.crystalheist.comun.modelo.FaseJuego;
+import com.crystalheist.comun.modelo.InstantaneaMundo;
 import com.crystalheist.comun.modelo.PosicionGrilla;
+import com.crystalheist.comun.modelo.ResultadoPartida;
 import com.crystalheist.comun.modelo.TipoCelda;
 import com.crystalheist.servidor.entidades.Consumible;
 import com.crystalheist.servidor.entidades.Cristal;
@@ -20,7 +22,6 @@ import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
 import com.crystalheist.servidor.modificadores.EstadisticasHeroe;
 import com.crystalheist.servidor.modos.ModoExtraccion;
 import com.crystalheist.servidor.modos.ModoJuego;
-import com.crystalheist.servidor.modos.ResultadoPartida;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

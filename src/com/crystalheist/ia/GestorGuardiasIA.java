@@ -1,9 +1,9 @@
 package com.crystalheist.ia;
 
+import com.crystalheist.comun.modelo.InstantaneaMundo;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.entidades.Heroe;
 import com.crystalheist.servidor.nucleo.ControladorGuardias;
-import com.crystalheist.servidor.nucleo.InstantaneaMundo;
 import com.crystalheist.servidor.nucleo.MapaLaberinto;
 import com.crystalheist.servidor.nucleo.MotorJuego;
 

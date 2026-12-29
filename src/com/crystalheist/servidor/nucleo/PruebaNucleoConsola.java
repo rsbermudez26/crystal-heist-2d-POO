@@ -5,6 +5,7 @@ import com.crystalheist.comun.excepciones.ExcepcionAccionInvalida;
 import com.crystalheist.comun.excepciones.ExcepcionMapaInvalido;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
+import com.crystalheist.comun.modelo.InstantaneaMundo;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.servidor.entidades.Heroe;
 import com.crystalheist.servidor.fabricas.FabricaHeroes;

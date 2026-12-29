@@ -3,6 +3,7 @@ package com.crystalheist.ia;
 import com.crystalheist.comun.excepciones.ExcepcionSalaLlena;
 import com.crystalheist.comun.modelo.ClaseHeroe;
 import com.crystalheist.comun.modelo.Direccion;
+import com.crystalheist.comun.modelo.InstantaneaMundo;
 import com.crystalheist.comun.modelo.ModoGuardia;
 import com.crystalheist.comun.modelo.PosicionGrilla;
 import com.crystalheist.comun.modelo.TipoCelda;
@@ -11,7 +12,6 @@ import com.crystalheist.servidor.entidades.Heroe;
 import com.crystalheist.servidor.entidades.Tirador;
 import com.crystalheist.servidor.modificadores.AplicadorConsumiblesDecorador;
 import com.crystalheist.servidor.nucleo.ComandoHabilidadEspecial;
-import com.crystalheist.servidor.nucleo.InstantaneaMundo;
 import com.crystalheist.servidor.nucleo.MapaLaberinto;
 import com.crystalheist.servidor.nucleo.MotorJuego;
 

@@ -1,12 +1,4 @@
-package com.crystalheist.servidor.nucleo;
-
-import com.crystalheist.comun.modelo.ClaseHeroe;
-import com.crystalheist.comun.modelo.Direccion;
-import com.crystalheist.comun.modelo.FaseJuego;
-import com.crystalheist.comun.modelo.ModoGuardia;
-import com.crystalheist.comun.modelo.TipoConsumible;
-import com.crystalheist.comun.modelo.TipoModoJuego;
-import com.crystalheist.servidor.modos.ResultadoPartida;
+package com.crystalheist.comun.modelo;
 
 import java.util.ArrayList;
 import java.util.Collections;

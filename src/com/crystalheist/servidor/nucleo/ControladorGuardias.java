@@ -1,5 +1,6 @@
 package com.crystalheist.servidor.nucleo;
 
+import com.crystalheist.comun.modelo.InstantaneaMundo;
 import com.crystalheist.servidor.entidades.Heroe;
 
 import java.util.Collection;
