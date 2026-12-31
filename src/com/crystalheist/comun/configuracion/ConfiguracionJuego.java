@@ -13,6 +13,7 @@ public final class ConfiguracionJuego {
     private final int jugadoresRequeridos = 3;
     private final int frecuenciaTicksHz = 30;
     private final long duracionTickMs = 1000L / frecuenciaTicksHz;
+    private final int silencioMaximoMs = 15000;
 
     // Dimensiones del mapa (en celdas)
     private final int columnasMapa = 21;
@@ -99,6 +100,13 @@ public final class ConfiguracionJuego {
 
     public long getDuracionTickMs() {
         return duracionTickMs;
+    }
+
+    /**
+     * @return tiempo que el servidor espera sin recibir nada de un cliente antes de desconectarlo.
+     */
+    public int getSilencioMaximoMs() {
+        return silencioMaximoMs;
     }
 
     public int getColumnasMapa() {

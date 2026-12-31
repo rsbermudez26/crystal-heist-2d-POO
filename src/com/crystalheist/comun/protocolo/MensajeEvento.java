@@ -5,6 +5,9 @@ package com.crystalheist.comun.protocolo;
  */
 public final class MensajeEvento {
 
+    public static final String PARTIDA_INICIADA = "PARTIDA_INICIADA";
+    public static final String JUGADOR_SALIO = "JUGADOR_SALIO";
+
     private final String tipo;
     private final String detalle;
 

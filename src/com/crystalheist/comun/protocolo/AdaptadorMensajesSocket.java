@@ -40,8 +40,10 @@ public class AdaptadorMensajesSocket {
 
     public MensajeUnirse interpretarUnirse(String linea) throws ExcepcionMensajeProtocolo {
         String[] campos = FormatoMensaje.separarCampos(linea, TipoMensaje.UNIRSE, 3);
+        // Se limpia otra vez: un nombre como ";;" quedaria vacio al reenviarlo a los demas jugadores.
+        String nombre = FormatoMensaje.limpiarTexto(campos[1]);
         return new MensajeUnirse(
-                FormatoMensaje.leerObligatorio(campos[1], "nombre del jugador"),
+                FormatoMensaje.leerObligatorio(nombre, "nombre del jugador"),
                 FormatoMensaje.leerEnum(ClaseHeroe.class, campos[2], "clase de heroe"));
     }
 

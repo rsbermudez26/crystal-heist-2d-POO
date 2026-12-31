@@ -272,6 +272,7 @@ public final class PruebaProtocoloConsola {
             "unirse|Ana|TIRADOR",
             "UNIRSE|Ana",
             "UNIRSE||TIRADOR",
+            "UNIRSE|;;|TIRADOR",
             "UNIRSE|Ana|MAGO",
             "UNIRSE|Ana|TIRADOR|extra",
             "CMD|VOLAR|ARRIBA",
